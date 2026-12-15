@@ -26,6 +26,19 @@ const MODULE_ALLOWED: RegExp[] = [
     /play\(\) failed|NotAllowedError/,
 ];
 
+/**
+ * The windows open on the page, keyed by kind: ApplicationV1 by app id, ApplicationV2 by id.
+ * Framed V2 windows only - ApplicationV2 also tracks the sidebar, hotbar and friends.
+ * Runs in the browser.
+ */
+function openWindows(): string[] {
+    const v1 = Object.keys(ui.windows).map((id) => `v1:${id}`);
+    const v2 = [...(foundry.applications.instances?.values?.() ?? [])]
+        .filter((a: any) => a.hasFrame)
+        .map((a: any) => `v2:${a.id}`);
+    return [...v1, ...v2];
+}
+
 /** Unique per scene, so a failed test can't collide with the next one. */
 let seq = 0;
 
@@ -38,6 +51,8 @@ let seq = 0;
  */
 export class ModuleWorld extends World {
     private before: Snapshot | null = null;
+    /** Windows already open before the test, which teardown leaves alone - the destiny tracker, say. */
+    private windowsBefore: string[] = [];
 
     constructor(page: Page) {
         super(page);
@@ -57,13 +72,14 @@ export class ModuleWorld extends World {
         }
     }
 
-    /** Record what the world holds, so teardown can tell what the test added. */
+    /** Record what the world holds and what is open, so teardown can tell what the test added. */
     async snapshot(): Promise<void> {
         this.before = (await this.page.evaluate((names) => {
             const out: Record<string, string[]> = {};
             for (const name of names) out[name] = game[name].map((d: any) => d.id);
             return out;
         }, COLLECTIONS as unknown as string[])) as Snapshot;
+        this.windowsBefore = await this.page.evaluate(openWindows);
     }
 
     /** A small scene, activated and drawn, for specs in the canvas project. */
@@ -79,17 +95,24 @@ export class ModuleWorld extends World {
     }
 
     /**
-     * The system's teardown, then anything the test created that it did not track. Windows are
-     * closed first: a sheet left open on a deleted document throws when it next renders.
+     * The system's teardown, then anything the test created that it did not track. The windows the
+     * test opened are closed first: a sheet left open on a deleted document throws when it next
+     * renders.
      */
     async teardown(): Promise<void> {
-        await this.page.evaluate(async () => {
-            // Framed windows only - ApplicationV2 also tracks the sidebar, hotbar and friends
-            const v2 = [...(foundry.applications.instances?.values?.() ?? [])].filter((a: any) => a.hasFrame);
-            await Promise.allSettled(
-                [...Object.values(ui.windows), ...v2].map((a: any) => a.close({ animate: false }))
-            );
-        });
+        const opened = (await this.page.evaluate(openWindows)).filter((id) => !this.windowsBefore.includes(id));
+        await this.page.evaluate(async (ids) => {
+            const app = (id: string) =>
+                id.startsWith("v1:") ? ui.windows[id.slice(3)] : foundry.applications.instances?.get(id.slice(3));
+            await Promise.allSettled(ids.map((id) => app(id)?.close({ animate: false })));
+
+            // A window already closing ignores close() and finishes its animation in its own time -
+            // long enough to still be on screen when the next test starts.
+            const deadline = Date.now() + 5_000;
+            while (ids.some((id) => app(id)) && Date.now() < deadline) {
+                await new Promise((r) => setTimeout(r, 25));
+            }
+        }, opened);
 
         await super.teardown();
 
@@ -138,3 +161,6 @@ export const test = systemTest.extend<{ world: ModuleWorld; worldForEveryTest: v
 });
 
 export { expect, MODULE_ID };
+
+/** The system's helpers for driving Foundry, so specs need only the one import. */
+export * as api from "../system/support/api";

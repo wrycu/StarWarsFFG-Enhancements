@@ -63,6 +63,7 @@ test("refuses a journal with no episode heading", async ({ page }) => {
     const picker = page.locator("#ffg-star-wars-enhancements-opening-crawl-select");
     await picker.locator('button[type="submit"]:not(.create)').click();
 
-    await expect(page.locator("#notifications .notification.warning")).toBeVisible();
+    // Not the permanent ones: Foundry pins a warning about the headless browser for the whole session
+    await expect(page.locator("#notifications .notification.warning:not(.permanent)")).toBeVisible();
     await expect(page.locator("#ffg-star-wars-enhancements-opening-crawl")).toHaveCount(0);
 });
