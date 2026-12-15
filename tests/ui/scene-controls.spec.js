@@ -12,5 +12,8 @@ test("leaving the module's controls raises no error", async ({ page, world }) =>
     await page.locator('#scene-controls-layers button[data-control="tokens"]').click();
 
     // The console guard fails the test on the page error, so this only confirms the switch happened
-    await expect(page.locator('#scene-controls-layers button[data-control="tokens"]')).toHaveClass(/active/);
+    await expect(page.locator('#scene-controls-layers button[data-control="tokens"]')).toHaveAttribute(
+        "aria-pressed",
+        "true"
+    );
 });
