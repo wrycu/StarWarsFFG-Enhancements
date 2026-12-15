@@ -3,8 +3,9 @@
     "version": "0.0.0",
     "description": "A collection of enhancements for the amazing FFG Star Wars system",
     "scripts": {
-        "test": "echo \"Error: no test specified\" && exit 1",
-        "cypress:open": "cypress open"
+        "test": "playwright test --project=chromium --project=canvas",
+        "test:affected": "playwright test $(node tests/tools/affected.mjs)",
+        "typecheck": "tsc -p tests"
     },
     "repository": {
         "type": "git",
@@ -17,7 +18,9 @@
     },
     "homepage": "https://github.com/wrycu/StarWarsFFG-Enhancements",
     "devDependencies": {
-        "cypress": "^12.5.1",
-        "prettier": "2.8.4"
+        "@playwright/test": "^1.56.1",
+        "@types/node": "^24.0.0",
+        "prettier": "2.8.4",
+        "typescript": "^5.6.0"
     }
 }
