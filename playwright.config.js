@@ -47,7 +47,7 @@ const NON_DEFAULT_SETTINGS = [];
  * Suites that put a scene on the canvas. The module's scene controls only exist with a canvas,
  * so anything that drives them through the UI belongs here.
  */
-const CANVAS = ["**/opening-crawl.spec.js"];
+const CANVAS = ["**/opening-crawl.spec.js", "**/scene-controls.spec.js"];
 
 /* Force GPU locally, do not force in CI (which has no GPU) */
 const launchArgs = process.env.CI ? [] : ["--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=gl-egl"];

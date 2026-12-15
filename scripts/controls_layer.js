@@ -17,8 +17,17 @@ export const register_controls = (controls) => {
         layer: "ffgenhancements",
         icon: "fa fa-jedi",
         visible: game.user.isGM,
-        tools: {},
-        activeTool: "",
+        tools: {
+            // Foundry v13 needs a non-button tool to be active in every control group: leaving the
+            // group deactivates its active tool, and with none it throws from SceneControls#onToolChange
+            select: {
+                name: "select",
+                order: 0,
+                title: "CONTROLS.CommonSelect",
+                icon: "fa-solid fa-expand",
+            },
+        },
+        activeTool: "select",
         onChange: (event, active) => {
             // maybe need to do here something, idk
         }
