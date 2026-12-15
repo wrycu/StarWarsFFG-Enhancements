@@ -10,6 +10,8 @@ const WORLD_DEFAULTS: [namespace: string, key: string, value: unknown][] = [
     // Without JB2A the module disables this itself - behind a dialog that sits over every test
     [MODULE_ID, "attack-animation-enable", false],
     [MODULE_ID, "dice-helper", true],
+    [MODULE_ID, "special-ammo-enable", false],
+    [MODULE_ID, "special-ammo-auto-deplete", false],
 ];
 
 /** Wait for a (re)loaded page to be a booted world. */

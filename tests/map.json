@@ -45,6 +45,8 @@
         "content/dice_helper*.json": ["tests/ui/dice-helper.spec.js"],
         "scripts/animation.js": ["tests/ui/dice-helper.spec.js"],
         "scripts/opening_crawl.js": ["tests/ui/opening-crawl.spec.js"],
-        "templates/opening_crawl*.html": ["tests/ui/opening-crawl.spec.js"]
+        "templates/opening_crawl*.html": ["tests/ui/opening-crawl.spec.js"],
+        "scripts/specialAmmo/**": ["tests/ui/special-ammo.spec.js"],
+        "templates/specialAmmo/**": ["tests/ui/special-ammo.spec.js"]
     }
 }
