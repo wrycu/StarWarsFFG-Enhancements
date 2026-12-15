@@ -52,20 +52,26 @@ function allSpecs() {
 /** Which project each spec belongs to, read from the config rather than repeated here. */
 function projectFor(specs) {
   const config = fs.readFileSync(path.join(root, 'playwright.config.js'), 'utf8');
-  const globs = (name) => {
-    const block = config.split(`${name} = [`)[1]?.split('];')[0] ?? '';
+  const globs = (name, { allowEmpty = false } = {}) => {
+    const split = config.split(`${name} = [`);
+    if (split.length < 2) throw new Error(`${name} is not a list of globs in playwright.config.js`);
+    const block = split[1].split('];')[0];
     const found = [...block.matchAll(/["']([^"']+)["']/g)].map((m) => m[1]);
     // Read out of the config as text, so a rename or a reformat would quietly return nothing -
     // and a spec filed under the wrong project is ignored by it and runs nowhere at all.
-    if (!found.length) throw new Error(`${name} is not a list of globs in playwright.config.js`);
+    if (!found.length && !allowEmpty) throw new Error(`${name} is not a list of globs in playwright.config.js`);
     return found;
   };
   const canvas = globs('CANVAS');
+  // Empty until a suite needs a setting changed
+  const optIn = globs('NON_DEFAULT_SETTINGS', { allowEmpty: true });
   const hits = (list, spec) => list.some((glob) => matches(glob, spec));
 
   const projects = new Set();
   for (const spec of specs) {
-    if (hits(canvas, spec)) projects.add('canvas');
+    // Order matters: the opt-in suites draw scenes too, and they run in their own project.
+    if (hits(optIn, spec)) projects.add('non-default-settings');
+    else if (hits(canvas, spec)) projects.add('canvas');
     else projects.add('chromium');
   }
   return [...projects].sort();

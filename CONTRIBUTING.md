@@ -44,5 +44,12 @@ same selection runs on pull requests - you will be asked to make changes to acco
 Specs live in `tests/ui/` and import `test` and `expect` from `tests/support/fixtures` - not from
 `@playwright/test` - so that they fail on console errors and leave the world as they found it.
 A spec that needs the canvas (anything driving the module's scene controls) goes in the `CANVAS`
-list in `playwright.config.js`. When you add a spec, add a rule for the files it covers to
-`tests/map.json`.
+list in `playwright.config.js`, and one that changes a world setting goes in `NON_DEFAULT_SETTINGS`
+(run it with `--project=non-default-settings`). When you add a spec, add a rule for the files it
+covers to `tests/map.json`.
+
+`tests/system/` is the StarWarsFFG system's own test harness, copied in by
+`tests/tools/sync-system-harness.sh` at the system version CI installs. Don't edit it - extend it
+from `tests/support/`. Its `world` builds actors, items, talents and encounters from fixtures; see
+`tests/system/fixtures/documents.ts`. Set `SEED=1` to load the system's OggDude test data, which
+only its `import` origin needs.

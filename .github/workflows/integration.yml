@@ -189,7 +189,9 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          everything="--project=chromium --project=canvas"
+          # The opt-in settings suites too: this world is thrown away after the run, so a setting
+          # left changed by a cut-short teardown cannot leak into the next one.
+          everything="--project=chromium --project=canvas --project=non-default-settings"
 
           if [ -z "$BASE" ]; then
             args="$everything"

@@ -1,20 +1,6 @@
 import { chromium, expect, type FullConfig, type Page } from "@playwright/test";
-import fs from "node:fs";
-import path from "node:path";
 import systemGlobalSetup from "../system/support/global-setup";
-
-const MODULE_ID = "ffg-star-wars-enhancements";
-
-/**
- * Modules the world must have enabled: this one, and what module.json says it requires. Read from
- * the manifest rather than repeated here, so adding a dependency does not also mean editing this.
- */
-const REQUIRED_MODULES: string[] = [
-    MODULE_ID,
-    ...JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../module.json"), "utf8")).relationships.requires.map(
-        (r: { id: string }) => r.id
-    ),
-];
+import { MODULE_ID, REQUIRED_MODULES } from "./module";
 
 /**
  * Module settings the suite depends on. Anything a test flips belongs here, so a run that never

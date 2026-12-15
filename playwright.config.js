@@ -37,6 +37,13 @@ if (!baseURL) {
 }
 
 /**
+ * Suites that change a world setting, and so are kept out of the default run. They reload the page
+ * and, if a run is cut short before teardown, leave the world changed for every run after it.
+ * Opt in with `--project=non-default-settings`. The system's fixtures give this project a canvas.
+ */
+const NON_DEFAULT_SETTINGS = [];
+
+/**
  * Suites that put a scene on the canvas. The module's scene controls only exist with a canvas,
  * so anything that drives them through the UI belongs here.
  */
@@ -83,13 +90,19 @@ export default defineConfig({
     projects: [
         {
             name: "chromium",
-            testIgnore: CANVAS,
+            testIgnore: [...NON_DEFAULT_SETTINGS, ...CANVAS],
             use: browser,
         },
         {
             /* A project of its own because turning the canvas on or off costs a page reload */
             name: "canvas",
             testMatch: CANVAS,
+            testIgnore: NON_DEFAULT_SETTINGS,
+            use: browser,
+        },
+        {
+            name: "non-default-settings",
+            testMatch: NON_DEFAULT_SETTINGS,
             use: browser,
         },
     ],
