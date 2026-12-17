@@ -43,7 +43,6 @@
         "scripts/dice_helper.js": ["tests/ui/dice-helper.spec.js"],
         "templates/dice_helper.html": ["tests/ui/dice-helper.spec.js"],
         "content/dice_helper*.json": ["tests/ui/dice-helper.spec.js"],
-        "scripts/animation.js": ["tests/ui/dice-helper.spec.js"],
         "scripts/opening_crawl.js": ["tests/ui/opening-crawl.spec.js"],
         "templates/opening_crawl*.html": ["tests/ui/opening-crawl.spec.js"],
         "scripts/specialAmmo/**": ["tests/ui/special-ammo.spec.js"],
@@ -65,7 +64,7 @@
         "scripts/shop.js": ["tests/ui/shop.spec.js"],
         "scripts/shop_sheet.js": ["tests/ui/shop.spec.js"],
         "templates/shop/**": ["tests/ui/shop.spec.js"],
-        "scripts/animation.js": ["tests/ui/attack-animations.spec.js"],
+        "scripts/animation.js": ["tests/ui/attack-animations.spec.js", "tests/ui/dice-helper.spec.js"],
         "templates/configure_attack_animations.html": ["tests/ui/attack-animations.spec.js"],
         "templates/configure_custom_attack_animations.html": ["tests/ui/attack-animations.spec.js"],
         "scripts/hologram.js": ["tests/ui/hologram.spec.js"]
