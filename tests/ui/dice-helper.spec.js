@@ -1,4 +1,5 @@
 import { test, expect, api } from "../support/fixtures";
+import { showSidebarTab } from "../support/pages/sheets";
 
 /**
  * The dice helper: a roll with advantage, threat, triumph or despair gets a follow-up chat
@@ -34,17 +35,9 @@ async function roll(page, skillKey, results) {
 
 const chat = (page) => page.locator("#chat .chat-log, #chat-log").first();
 
-/** The chat tab, with the sidebar expanded - collapsed, the log sits off the edge of the screen. */
-async function showChat(page) {
-    await page.evaluate(() => {
-        ui.sidebar.changeTab("chat", "primary");
-        ui.sidebar.toggleExpanded(true);
-    });
-}
-
 for (const skillKey of ["SWFFG.SkillsNameBrawl", "SWFFG.SkillsNameRangedLight"]) {
     test(`offers suggestions for a ${skillKey} roll with advantage`, async ({ page }) => {
-        await showChat(page);
+        await showSidebarTab(page, "chat");
         await roll(page, skillKey, { advantage: 5 });
 
         const button = chat(page).locator(".effg-die-result").last();
@@ -65,7 +58,7 @@ async function expectNoFollowUp(page, before) {
 }
 
 test("stays quiet for a roll with nothing to spend", async ({ page }) => {
-    await showChat(page);
+    await showSidebarTab(page, "chat");
     const before = await api.countChatMessages(page);
     await roll(page, "SWFFG.SkillsNameBrawl", { success: 2 });
     await expectNoFollowUp(page, before);
@@ -77,7 +70,7 @@ test("stays quiet for a roll with nothing to spend", async ({ page }) => {
  */
 test("stays quiet when switched off", async ({ page, world }) => {
     await world.setModuleSetting("dice-helper", false);
-    await showChat(page);
+    await showSidebarTab(page, "chat");
     const before = await api.countChatMessages(page);
     await roll(page, "SWFFG.SkillsNameBrawl", { advantage: 5 });
     await expectNoFollowUp(page, before);

@@ -33,9 +33,8 @@ const MODULE_ALLOWED: RegExp[] = [
  */
 function openWindows(): string[] {
     const v1 = Object.keys(ui.windows).map((id) => `v1:${id}`);
-    const v2 = [...(foundry.applications.instances?.values?.() ?? [])]
-        .filter((a: any) => a.hasFrame)
-        .map((a: any) => `v2:${a.id}`);
+    const v2Apps = [...(foundry.applications.instances?.values?.() ?? [])];
+    const v2 = v2Apps.filter((a: any) => a.hasFrame).map((a: any) => `v2:${a.id}`);
     return [...v1, ...v2];
 }
 
@@ -104,7 +103,12 @@ export class ModuleWorld extends World {
         await this.page.evaluate(async (ids) => {
             const app = (id: string) =>
                 id.startsWith("v1:") ? ui.windows[id.slice(3)] : foundry.applications.instances?.get(id.slice(3));
-            await Promise.allSettled(ids.map((id) => app(id)?.close({ animate: false })));
+            // v1 windows close the normal, animated way: without the animation v1 unregisters the app
+            // but leaves its element in the page, and the next app with that id adopts it - header
+            // buttons still wired to the old, closed app.
+            const close = (id: string) =>
+                id.startsWith("v1:") ? app(id)?.close() : app(id)?.close({ animate: false });
+            await Promise.allSettled(ids.map(close));
 
             // A window already closing ignores close() and finishes its animation in its own time -
             // long enough to still be on screen when the next test starts.

@@ -43,10 +43,10 @@ export async function editItem(page: Page, sheet: Locator, item: Uuid): Promise<
 
 /** Close a sheet from its header, so it stops covering the one underneath. */
 export async function closeSheet(sheet: Locator): Promise<void> {
-    // A sheet that has only just opened can still be swapping its header, and a click on the old
-    // one is lost - so click until it goes.
+    // v1 wires a window's header buttons half a second after it opens, and a click before that is
+    // lost - so click until it goes, but only while it is there: once closing, it slides away.
     await expect(async () => {
-        await sheet.locator(".window-header .close").click({ timeout: 1_000 });
+        if (await sheet.count()) await sheet.locator(".window-header .close").click({ timeout: 1_000 });
         await expect(sheet).toHaveCount(0, { timeout: 1_000 });
     }).toPass({ timeout: 10_000 });
 }
@@ -57,6 +57,25 @@ export async function rollItem(page: Page, sheet: Locator, item: Uuid): Promise<
     await itemRow(sheet, item).locator(".item-rollable").click();
     await page.locator("#roll-builder button", { hasText: "Roll" }).click();
     await expect.poll(() => countChatMessages(page)).toBeGreaterThan(before);
+}
+
+/** Roll a skill from its row on the actor sheet's Characteristics tab, and accept the dice pool. */
+export async function rollSkill(page: Page, sheet: Locator, skill: string): Promise<void> {
+    const before = await countChatMessages(page);
+    await showSheetTab(sheet, "characteristics");
+    await sheet.locator(`.skill[data-ability="${skill}"] .roll-button`).click();
+    await page.locator("#roll-builder button", { hasText: "Roll" }).click();
+    await expect.poll(() => countChatMessages(page)).toBeGreaterThan(before);
+}
+
+/**
+ * Click away Foundry's permanent warnings. With a canvas, the one about hardware acceleration sits
+ * across the top of the screen, over the tabs of any sheet that opens there.
+ */
+export async function dismissPermanentNotifications(page: Page): Promise<void> {
+    const permanent = page.locator("#notifications .notification.permanent");
+    for (const notification of await permanent.all()) await notification.click();
+    await expect(permanent).toHaveCount(0);
 }
 
 /** Type into a field and leave it, for listeners that act on `change` rather than on input. */

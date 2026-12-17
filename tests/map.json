@@ -47,6 +47,12 @@
         "scripts/opening_crawl.js": ["tests/ui/opening-crawl.spec.js"],
         "templates/opening_crawl*.html": ["tests/ui/opening-crawl.spec.js"],
         "scripts/specialAmmo/**": ["tests/ui/special-ammo.spec.js"],
-        "templates/specialAmmo/**": ["tests/ui/special-ammo.spec.js"]
+        "templates/specialAmmo/**": ["tests/ui/special-ammo.spec.js"],
+        "scripts/talentsAutomation/talent_skill_association.js": [
+            "tests/ui/talent-skill-association.spec.js",
+            "tests/ui/talent-bulk-update.spec.js"
+        ],
+        "scripts/talentsAutomation/talent_bulk_update.js": ["tests/ui/talent-bulk-update.spec.js"],
+        "templates/talentsAutomation/**": ["tests/ui/talent-bulk-update.spec.js"]
     }
 }

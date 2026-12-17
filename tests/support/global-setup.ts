@@ -12,6 +12,7 @@ const WORLD_DEFAULTS: [namespace: string, key: string, value: unknown][] = [
     [MODULE_ID, "dice-helper", true],
     [MODULE_ID, "special-ammo-enable", false],
     [MODULE_ID, "special-ammo-auto-deplete", false],
+    [MODULE_ID, "talent-skill-association", true],
 ];
 
 /** Wait for a (re)loaded page to be a booted world. */
