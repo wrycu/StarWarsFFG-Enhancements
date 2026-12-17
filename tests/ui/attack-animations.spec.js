@@ -216,6 +216,8 @@ test("both dialogs work while open together", async ({ page, world }) => {
 test.describe("playing", () => {
     /** Turn on JB2A and the animations, which reloads the page each time. */
     test.beforeEach(async ({ page, world }) => {
+        // the two reloads, the tokens and the roll leave too little of the usual time
+        test.slow();
         test.skip(!(await world.hasModule(JB2A)), "JB2A is not installed in this Foundry");
         await world.setModuleActive(JB2A, true);
         await world.setModuleSetting("attack-animation-enable", true);
@@ -225,6 +227,9 @@ test.describe("playing", () => {
     /**
      * An attacker and a target on the scene, the attacker selected and the target targeted, and a
      * record kept of every animation played from then on.
+     *
+     * The animations are recorded, not played: drawing them is FXMaster's work, and a video of
+     * its left on the canvas now and then makes Foundry throw as the test's scene is taken down.
      */
     async function standoff(page, world, label = "gunner") {
         const attacker = await armed(page, world, label);
@@ -235,10 +240,8 @@ test.describe("playing", () => {
         await targetToken(page, targetId);
         await page.evaluate(() => {
             window.__played = [];
-            const play = canvas.specials.playVideo.bind(canvas.specials);
-            canvas.specials.playVideo = (config) => {
+            canvas.specials.playVideo = async (config) => {
                 window.__played.push({ file: config.file, position: config.position });
-                return play(config);
             };
         });
         const centre = (id) => page.evaluate((id) => canvas.tokens.get(id).center, id);
@@ -253,6 +256,9 @@ test.describe("playing", () => {
 
     const played = (page) => page.evaluate(() => window.__played);
 
+    /** Whether Foundry serves the file, as it must for FXMaster to play it. */
+    const served = (page, file) => page.evaluate(async (file) => (await fetch(file, { method: "HEAD" })).ok, file);
+
     test("an attack plays its skill's animation, from the attacker", async ({ page, world }) => {
         const fight = await standoff(page, world);
         const file = await setting(page, "attack-animation-ranged-light-animation");
@@ -260,6 +266,7 @@ test.describe("playing", () => {
 
         await expect.poll(async () => (await played(page)).length).toBeGreaterThan(0);
         for (const shot of await played(page)) expect(shot).toEqual({ file, position: fight.from });
+        expect(await served(page, file)).toBe(true);
     });
 
     test("a weapon's own animation plays as many times as it says", async ({ page, world }) => {
