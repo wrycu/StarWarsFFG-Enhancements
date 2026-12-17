@@ -396,24 +396,18 @@ async function play_animation(animation_file, sound_file, skill, source, count, 
 
     for (var i = 0; i < arrayLength; i++) {
         if (count !== null) {
-            var range = count.split("-");
-            if (range.length > 1) {
-                var lower_bound = parseInt(range[0]);
-                var num_shots = parseInt(range[1]);
-            } else {
-                var lower_bound = 2;
-                var num_shots = parseInt(count);
-            }
+            var range = String(count).split("-");
+            var fewest = parseInt(range[0]);
+            var most = parseInt(range[range.length - 1]);
+            var num_shots = Math.floor(Math.random() * (most - fewest + 1)) + fewest;
         } else if (melee_skills.indexOf(skill) > -1) {
             // noinspection JSDuplicatedDeclaration
-            var lower_bound = 1;
             var num_shots = 1;
         } else {
-            var lower_bound = 1;
             // noinspection JSDuplicatedDeclaration
             var num_shots = Math.floor(Math.random() * 6 + 1);
         }
-        for (var x = lower_bound - 1; x < num_shots; x++) {
+        for (var x = 0; x < num_shots; x++) {
             const center = Array.from(game.user.targets)[i].center;
             // pick a random spot to draw the ray to (based on if the attack hit or not)
             if (hit) {
@@ -646,6 +640,38 @@ class ConfigureAttackAnimation extends FormApplication {
         // for whatever reason, the old wrap does not work, so instead we'll override the listener
         super.activateListeners(html);
         html.find('button[name="create"]').click(this._saveChanges.bind(this));
+
+        // look only inside this form: the other attack animation dialog uses the same names
+        const actor = html.find('select[name="actor"]');
+        const item = html.find('select[name="item"]');
+        const animation = html.find('input[name="animation_file"]');
+        const count = html.find('input[name="animation_count"]');
+        const sound = html.find('input[name="sound_file"]');
+        const show_item = () => {
+            const entry = this.items[actor.val()]?.find((candidate) => candidate.id === item.val());
+            if (entry === undefined) {
+                return;
+            }
+            animation.val(entry.animation);
+            count.val(entry.count);
+            sound.val(entry.sound);
+        };
+        const show_actor = () => {
+            const options = (this.items[actor.val()] ?? []).map((entry) => new Option(entry.name, entry.id));
+            item.empty().append(options);
+            show_item();
+        };
+        actor.on("change", show_actor);
+        item.on("change", show_item);
+        html.find(".reset").on("click", (event) => {
+            event.preventDefault();
+            const global_value = game.i18n.localize("ffg-star-wars-enhancements.attack-animation.custom.global");
+            animation.val(global_value);
+            count.val(global_value);
+            sound.val(global_value);
+            html.find('button[name="create"]').click();
+        });
+        show_actor();
     }
 
     async _saveChanges(event) {
@@ -654,12 +680,16 @@ class ConfigureAttackAnimation extends FormApplication {
     }
 
     _extractFormData(event) {
+        // the button's form: the click itself may land on the button's icon
+        const fields = event.currentTarget.form.elements;
+        // namedItem, as fields.item is the collection's own item()
+        const value = (name) => fields.namedItem(name).value;
         return {
-            actor: event.target.parentElement[0].value,
-            item: event.target.parentElement[1].value,
-            animation_file: event.target.parentElement[2].value,
-            animation_count: event.target.parentElement[4].value,
-            sound_file: event.target.parentElement[5].value,
+            actor: value("actor"),
+            item: value("item"),
+            animation_file: value("animation_file"),
+            animation_count: value("animation_count"),
+            sound_file: value("sound_file"),
         };
     }
 
@@ -721,6 +751,8 @@ class ConfigureAttackAnimation extends FormApplication {
                 });
             }
         }
+        // each actor's weapons, for the item picker
+        this.items = Object.fromEntries(actors.map((actor) => [actor.id, actor.items]));
         return {
             actors: actors,
         };
@@ -775,6 +807,61 @@ class ConfigureCustomAttackAnimation extends FormApplication {
         // for whatever reason, the old wrap does not work, so instead we'll override the listener
         super.activateListeners(html);
         html.find('button[name="commit"]').click(this._saveChanges.bind(this));
+
+        // look only inside this form: the other attack animation dialog uses the same names
+        const picker = html.find('select[name="item"]');
+        const name = html.find('input[name="item_name"]');
+        const animation = html.find('input[name="custom_animation_file"]');
+        const count = html.find('input[name="animation_count"]');
+        const sound = html.find('input[name="custom_sound_file"]');
+        const focus = html.find('input[name="custom_focus_target"]');
+        const new_item = "new_item";
+        // what a new entry starts as
+        const blank = {
+            name: "new item",
+            animation: "modules/JB2A_DnD5e/Library/Generic/Impact/Impact_07_Regular_Yellow_400x400.webm",
+            animation_count: "1-2",
+            sound: "modules/ffg-star-wars-enhancements/audio/explosion.wav",
+            focus_target: false,
+        };
+        // list the entries, and select one of them (or a new one, if there is no such entry)
+        const show_entries = (selected) => {
+            const option = (entry, index) => new Option(entry.name, index, false, index === selected);
+            const options = this.entries.map(option);
+            const add = !(selected >= 0 && selected < this.entries.length);
+            options.push(new Option("[new item]", new_item, false, add));
+            picker.empty().append(options);
+            show_entry();
+        };
+        const show_entry = () => {
+            const entry = this.entries[picker.val()] ?? blank;
+            name.val(entry.name);
+            animation.val(entry.animation);
+            count.val(entry.animation_count);
+            sound.val(entry.sound);
+            focus.prop("checked", String(entry.focus_target) === "true");
+        };
+        picker.on("change", show_entry);
+        html.find(".add_changes").on("click", (event) => {
+            event.preventDefault();
+            const index = picker.val() === new_item ? this.entries.length : Number(picker.val());
+            this.entries[index] = {
+                name: name.val(),
+                animation: animation.val(),
+                animation_count: count.val(),
+                focus_target: focus.prop("checked"),
+                sound: sound.val(),
+            };
+            show_entries(index);
+        });
+        html.find(".delete_entry").on("click", (event) => {
+            event.preventDefault();
+            if (picker.val() !== new_item) {
+                this.entries.splice(Number(picker.val()), 1);
+            }
+            show_entries(0);
+        });
+        show_entries(0);
     }
 
     async _saveChanges(event) {
@@ -783,25 +870,14 @@ class ConfigureCustomAttackAnimation extends FormApplication {
     }
 
     _extractFormData(event) {
-        let entries = [];
-        const options = event.target.parentElement[0].options;
-        for (const option of options) {
-            if (option.value === "new_item") {
-                continue;
-            }
-            entries.push({
-                name: option.value,
-                animation: $(option).data("animation"),
-                animation_count: $(option).data("animation_count"),
-                focus_target: $(option).data("focus_target"),
-                sound: $(option).data("sound"),
-            });
-        }
-        return entries;
+        // the entries as they stand in the dialog, changed or not
+        return this.entries;
     }
 
     async getData() {
         const existing_items = game.settings.get("ffg-star-wars-enhancements", "attack-animation-custom-entries");
+        // a copy to change in the dialog, until the changes are committed
+        this.entries = foundry.utils.deepClone(existing_items);
         return {
             items: existing_items,
         };
@@ -871,7 +947,8 @@ class ConfigureCustomAttackAnimation extends FormApplication {
     async _updateObject(event, data) {
         log("attack_animation", "Got animation change request " + JSON.stringify(data));
 
-        game.settings.set("ffg-star-wars-enhancements", "attack-animation-custom-entries", data);
+        // the entries in the dialog, however the form was sent: pressing enter in a field sends its fields instead
+        await game.settings.set("ffg-star-wars-enhancements", "attack-animation-custom-entries", this.entries);
 
         ui.notifications.notify(
             game.i18n.localize("ffg-star-wars-enhancements.attack-animation.custom.notification-success")

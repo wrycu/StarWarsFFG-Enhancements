@@ -10,6 +10,10 @@
   - FIX: Shops which cannot generate enough items now warn and return what was generated
   - FIX: Off-by-one error for max items
   - FIX: Closing a vendor sheet no longer throws an error
+  - FIX: Dice pool for finding item now uses correct number of dice
+- Attack Animations
+  - FIX: Animations now randomly select from min-max range instead of always using the max
+  - FIX: Animations now play the specified count instead of 1 fewer
 
 `3.0.0` - 2026-03-28
 - Improvement: [Talent Reminders!](https://github.com/wrycu/StarWarsFFG-Enhancements/pull/232)

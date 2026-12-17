@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { test as systemTest, expect } from "../system/support/fixtures";
 import { World } from "../system/support/world";
 import * as api from "../system/support/api";
+import { recordNotifications } from "../system/support/console-guard";
 import { MODULE_ID, REQUIRED_MODULES } from "./module";
 
 /**
@@ -52,6 +53,8 @@ export class ModuleWorld extends World {
     private before: Snapshot | null = null;
     /** Windows already open before the test, which teardown leaves alone - the destiny tracker, say. */
     private windowsBefore: string[] = [];
+    /** Modules a test turned on or off, and whether each was on before. */
+    private modules: [id: string, active: boolean][] = [];
 
     constructor(page: Page) {
         super(page);
@@ -93,6 +96,40 @@ export class ModuleWorld extends World {
         await this.setSetting(key, value, MODULE_ID);
     }
 
+    /** Is another module installed in this Foundry - enabled or not? */
+    async hasModule(id: string): Promise<boolean> {
+        return this.page.evaluate((id) => game.modules.has(id), id);
+    }
+
+    /**
+     * Turn another module on or off for the length of the test. Teardown puts it back. Either way
+     * costs a page reload, as Foundry only loads modules when the page does.
+     */
+    async setModuleActive(id: string, active: boolean): Promise<void> {
+        const before = await this.page.evaluate((id) => game.modules.get(id)?.active ?? null, id);
+        if (before === null) throw new Error(`${id} is not installed in this Foundry`);
+        if (before === active) return;
+        await this.applyModuleActive(id, active);
+        this.modules.push([id, before]);
+    }
+
+    private async applyModuleActive(id: string, active: boolean): Promise<void> {
+        await this.page.evaluate(
+            async ({ id, active }) => {
+                const config = { ...game.settings.get("core", "moduleConfiguration"), [id]: active };
+                await game.settings.set("core", "moduleConfiguration", config);
+            },
+            { id, active }
+        );
+        await this.page.reload();
+        await this.page.waitForFunction(() => (globalThis as any).game?.ready === true, undefined, {
+            timeout: 60_000,
+        });
+        await this.assertReady();
+        // the new page has its own `ui.notifications`, which the guard knows nothing about
+        await recordNotifications(this.page);
+    }
+
     /**
      * The system's teardown, then anything the test created that it did not track. The windows the
      * test opened are closed first: a sheet left open on a deleted document throws when it next
@@ -119,6 +156,10 @@ export class ModuleWorld extends World {
         }, opened);
 
         await super.teardown();
+
+        // last, as each costs a reload
+        for (const [id, active] of this.modules.reverse()) await this.applyModuleActive(id, active);
+        this.modules = [];
 
         if (!this.before) return;
         await this.page.evaluate(async (before) => {

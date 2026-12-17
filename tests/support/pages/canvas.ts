@@ -77,6 +77,34 @@ export async function openTokenSheet(page: Page, tokenId: string, actor: Uuid): 
     return sheet;
 }
 
+/** Where a token's center is on the page. */
+async function tokenOnScreen(page: Page, tokenId: string): Promise<Point> {
+    const centre = await page.evaluate((tokenId) => canvas.tokens.get(tokenId)?.center ?? null, tokenId);
+    if (!centre) throw new Error(`No token ${tokenId} on the canvas`);
+    return onScreen(page, { x: centre.x, y: centre.y });
+}
+
+/** Select a token by clicking it, as the one the user acts with. */
+export async function selectToken(page: Page, tokenId: string): Promise<void> {
+    const controlled = (id: string) => canvas.tokens.controlled.some((t: any) => t.id === id);
+    await expect(async () => {
+        const at = await tokenOnScreen(page, tokenId);
+        await page.mouse.click(at.x, at.y);
+        expect(await page.evaluate(controlled, tokenId)).toBe(true);
+    }).toPass({ timeout: 15_000 });
+}
+
+/** Target a token: point at it and press T. */
+export async function targetToken(page: Page, tokenId: string): Promise<void> {
+    const targeted = (id: string) => [...game.user.targets].some((t: any) => t.id === id);
+    await expect(async () => {
+        const at = await tokenOnScreen(page, tokenId);
+        await page.mouse.move(at.x, at.y);
+        await page.keyboard.press("t");
+        expect(await page.evaluate(targeted, tokenId)).toBe(true);
+    }).toPass({ timeout: 15_000 });
+}
+
 /** View a scene from the scene navigation bar, and wait for it to be drawn. */
 export async function viewScene(page: Page, scene: Uuid): Promise<void> {
     // scenes other than the active one are listed only once the bar is expanded

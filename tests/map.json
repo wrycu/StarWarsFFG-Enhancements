@@ -64,6 +64,9 @@
         "templates/hyperspace_select.html": ["tests/ui/hyperspace.spec.js"],
         "scripts/shop.js": ["tests/ui/shop.spec.js"],
         "scripts/shop_sheet.js": ["tests/ui/shop.spec.js"],
-        "templates/shop/**": ["tests/ui/shop.spec.js"]
+        "templates/shop/**": ["tests/ui/shop.spec.js"],
+        "scripts/animation.js": ["tests/ui/attack-animations.spec.js"],
+        "templates/configure_attack_animations.html": ["tests/ui/attack-animations.spec.js"],
+        "templates/configure_custom_attack_animations.html": ["tests/ui/attack-animations.spec.js"]
     }
 }

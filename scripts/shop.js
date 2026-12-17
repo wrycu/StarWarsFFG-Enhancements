@@ -270,7 +270,8 @@ class Shop {
             var characteristic = actor.system.characteristics[skill.characteristic].value;
         }
         let dicePool = new DicePoolFFG({
-            ability: Math.max(characteristic, skill.rank),
+            // the higher of the two is the number of dice, and the lower of them are upgraded
+            ability: Math.max(characteristic, skill.rank) - Math.min(characteristic, skill.rank),
             proficiency: Math.min(characteristic, skill.rank),
             boost: skill.boost,
             setback: skill.setback,

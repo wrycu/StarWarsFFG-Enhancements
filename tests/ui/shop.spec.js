@@ -37,8 +37,8 @@ async function stock(page, world, items) {
 
 /** A character a player owns - the only kind the shop lets roll - who finds whatever they look for. */
 async function shopper(page, world) {
-    const sure = { rank: 1, success: 10 };
-    const overrides = { skills: { Negotiation: sure, Streetwise: sure } };
+    const sure = { rank: 2, success: 10 };
+    const overrides = { characteristics: { Presence: { value: 3 } }, skills: { Negotiation: sure, Streetwise: sure } };
     const actor = await world.actor({ actor: "character", label: "shopper", actorOverrides: overrides });
     const player = await page.evaluate(() => game.users.find((u) => !u.isGM).id);
     await api.update(page, actor, { [`ownership.${player}`]: 3 });
@@ -135,6 +135,18 @@ test("prices follow the vendor's markup and the location", async ({ page, world 
 
     const sheet = await openVendor(page, vendor);
     await expect(sheet.locator('tr.item[data-item-name="Medpac"]')).toHaveAttribute("data-item-price", "300");
+});
+
+test("the shopper rolls their Negotiation pool to find an item", async ({ page, world }) => {
+    await stock(page, world, [gear("Comlink")]);
+    const shopperName = await shopper(page, world);
+    const { vendor, generator } = await createVendor(page);
+    await generate(page, generator, { items: 1, shopperName });
+
+    await expect.poll(async () => Object.keys(await stockOf(page, vendor)).length).toBe(1);
+    const found = await stockOf(page, vendor);
+    // Presence 3 and two ranks: three dice, two of them upgraded
+    expect(found["Comlink"].dice_string).toBe("2dp+1da");
 });
 
 test("a rarer item is harder to find", async ({ page, world }) => {
