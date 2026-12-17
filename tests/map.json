@@ -67,6 +67,7 @@
         "templates/shop/**": ["tests/ui/shop.spec.js"],
         "scripts/animation.js": ["tests/ui/attack-animations.spec.js"],
         "templates/configure_attack_animations.html": ["tests/ui/attack-animations.spec.js"],
-        "templates/configure_custom_attack_animations.html": ["tests/ui/attack-animations.spec.js"]
+        "templates/configure_custom_attack_animations.html": ["tests/ui/attack-animations.spec.js"],
+        "scripts/hologram.js": ["tests/ui/hologram.spec.js"]
     }
 }

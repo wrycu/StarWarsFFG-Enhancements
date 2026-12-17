@@ -56,6 +56,7 @@ const CANVAS = [
     "**/hyperspace.spec.js",
     "**/shop.spec.js",
     "**/attack-animations.spec.js",
+    "**/hologram.spec.js",
 ];
 
 /* Force GPU locally, do not force in CI (which has no GPU) */

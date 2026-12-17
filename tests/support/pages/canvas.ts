@@ -84,12 +84,17 @@ async function tokenOnScreen(page: Page, tokenId: string): Promise<Point> {
     return onScreen(page, { x: centre.x, y: centre.y });
 }
 
-/** Select a token by clicking it, as the one the user acts with. */
-export async function selectToken(page: Page, tokenId: string): Promise<void> {
+/**
+ * Select a token by clicking it, as the one the user acts with. With `add`, shift-click it, to
+ * select it alongside those already selected.
+ */
+export async function selectToken(page: Page, tokenId: string, { add = false } = {}): Promise<void> {
     const controlled = (id: string) => canvas.tokens.controlled.some((t: any) => t.id === id);
     await expect(async () => {
         const at = await tokenOnScreen(page, tokenId);
+        if (add) await page.keyboard.down("Shift");
         await page.mouse.click(at.x, at.y);
+        if (add) await page.keyboard.up("Shift");
         expect(await page.evaluate(controlled, tokenId)).toBe(true);
     }).toPass({ timeout: 15_000 });
 }
@@ -113,6 +118,12 @@ export async function viewScene(page: Page, scene: Uuid): Promise<void> {
     await entry.click();
     const drawn = (id: string) => canvas.ready && canvas.scene?.id === id;
     await page.waitForFunction(drawn, idOf(scene));
+}
+
+/** Use one of the tools in the token controls, found by the title it shows. */
+export async function useTokenTool(page: Page, title: string): Promise<void> {
+    await page.locator('#scene-controls-layers button[data-control="tokens"]').click();
+    await page.locator("#scene-controls-tools").getByRole("button", { name: title, exact: true }).click();
 }
 
 /** Use one of the tools in the module's scene control group, found by the title it shows. */

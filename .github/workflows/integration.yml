@@ -30,6 +30,8 @@ env:
   STATUSCOUNTER_ZIP: https://gitlab.com/api/v4/projects/21318592/packages/generic/statuscounters/3.0.4/statuscounter-v3.0.4.zip
   # Not required by the module: the attack animation tests turn it on for themselves. 1.6 GB.
   JB2A_ZIP: https://github.com/Jules-Bens-Aa/JB2A_DnD5e/releases/download/0.8.8/module-0.8.8.zip
+  # Not required by the module either: the hologram tests turn it on for themselves.
+  TOKENMAGIC_ZIP: https://github.com/Feu-Secret/Tokenmagic/releases/download/0.7.6.3/tokenmagic.zip
 
 jobs:
   # Decides whether the test job names an environment, which decides whether it waits for approval.
@@ -123,6 +125,7 @@ jobs:
           tests/tools/install-package.sh "$LIBWRAPPER_ZIP" "$data/modules/lib-wrapper"
           tests/tools/install-package.sh "$STATUSCOUNTER_ZIP" "$data/modules/statuscounter"
           tests/tools/install-package.sh "$JB2A_ZIP" "$data/modules/JB2A_DnD5e"
+          tests/tools/install-package.sh "$TOKENMAGIC_ZIP" "$data/modules/tokenmagic"
 
           # The stub's versions are stamped rather than committed: a world claiming the wrong
           # system version meets a migration prompt on launch.

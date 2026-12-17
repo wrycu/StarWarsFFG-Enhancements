@@ -14,6 +14,9 @@
 - Attack Animations
   - FIX: Animations now randomly select from min-max range instead of always using the max
   - FIX: Animations now play the specified count instead of 1 fewer
+- Hologram
+  - FIX: Toggle is now done based on the state of each token, not the selected one
+  - FIX: Toggling now leaves filters applied outside the module intact
 
 `3.0.0` - 2026-03-28
 - Improvement: [Talent Reminders!](https://github.com/wrycu/StarWarsFFG-Enhancements/pull/232)
