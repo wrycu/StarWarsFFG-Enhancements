@@ -53,6 +53,10 @@
             "tests/ui/talent-bulk-update.spec.js"
         ],
         "scripts/talentsAutomation/talent_bulk_update.js": ["tests/ui/talent-bulk-update.spec.js"],
-        "templates/talentsAutomation/**": ["tests/ui/talent-bulk-update.spec.js"]
+        "templates/talentsAutomation/**": ["tests/ui/talent-bulk-update.spec.js"],
+        "scripts/talent_checker.js": ["tests/ui/token-status.spec.js"],
+        "scripts/minionsize_sync.js": ["tests/ui/token-status.spec.js"],
+        "scripts/stim_sync.js": ["tests/ui/token-status.spec.js"],
+        "scripts/strain_reminder.js": ["tests/ui/token-status.spec.js"]
     }
 }

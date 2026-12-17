@@ -1,0 +1,87 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+import type { Uuid } from "../../system/support/api";
+import { idOf } from "../flags";
+import { showSidebarTab } from "./sheets";
+
+/**
+ * Dragging actors onto it and opening its tokens.
+ */
+
+type Point = { x: number; y: number };
+
+/** Pan the view to `view`, then say where a point on the scene is on the page. */
+async function onScreen(page: Page, point: Point, view: Point & { scale?: number } = point): Promise<Point> {
+    return page.evaluate(
+        async ({ point, view }) => {
+            await canvas.animatePan({ ...view, duration: 0 });
+            // the stage turns world coordinates into the canvas's own, and the canvas sits on the page
+            const local = canvas.stage.toGlobal(point);
+            const rect = canvas.app.view.getBoundingClientRect();
+            return { x: rect.left + local.x, y: rect.top + local.y };
+        },
+        { point, view }
+    );
+}
+
+/** How many actors have been dropped, so each lands somewhere new. */
+let drops = 0;
+
+/**
+ * Drag an actor from the Actors directory onto the scene. Returns the id of the token it makes.
+ * Each drop lands somewhere new, so tokens never stack and a click reaches the one it means.
+ */
+export async function dropActor(page: Page, actor: Uuid): Promise<string> {
+    await showSidebarTab(page, "actors");
+    const before = await page.evaluate(() => canvas.tokens.placeables.map((t: any) => t.id));
+
+    // A drop outside the scene's own area is ignored, so aim inside it, at one of a 4x4 grid of
+    // cells, with the view pulled back far enough to show the whole scene.
+    const scene = await page.evaluate(() => {
+        const { x, y, width, height } = canvas.dimensions.sceneRect;
+        return { x, y, width, height };
+    });
+    const cell = drops++ % 16;
+    const point = { x: scene.x + 150 + (cell % 4) * 200, y: scene.y + 150 + Math.floor(cell / 4) * 200 };
+    const middle = { x: scene.x + scene.width / 2, y: scene.y + scene.height / 2, scale: 0.5 };
+    const target = await onScreen(page, point, middle);
+
+    const entry = page.locator(`#actors .directory-item[data-entry-id="${idOf(actor)}"]`);
+    await entry.dragTo(page.locator("#board"), { targetPosition: target });
+
+    const dropped = () =>
+        page.evaluate(
+            ({ before, actorId }) => {
+                const isNew = (t: any) => t.document.actorId === actorId && !before.includes(t.id);
+                return canvas.tokens.placeables.find(isNew)?.id ?? null;
+            },
+            { before, actorId: idOf(actor) }
+        );
+    await expect.poll(dropped).not.toBeNull();
+    return (await dropped())!;
+}
+
+/** Open a token's sheet by double-clicking it on the scene. */
+export async function openTokenSheet(page: Page, tokenId: string, actor: Uuid): Promise<Locator> {
+    const centre = await page.evaluate((tokenId) => canvas.tokens.get(tokenId)?.center ?? null, tokenId);
+    if (!centre) throw new Error(`No token ${tokenId} on the canvas`);
+
+    // An unlinked token's sheet is its own actor's, whose id still ends in the actor it came from
+    const sheet = page.locator(`[id$="-Actor-${idOf(actor)}"]`);
+    // A token that is redrawing - a status icon just added, say - can let a double-click go by
+    await expect(async () => {
+        const at = await onScreen(page, { x: centre.x, y: centre.y });
+        await page.mouse.dblclick(at.x, at.y);
+        await expect(sheet).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 15_000 });
+    return sheet;
+}
+
+/** View a scene from the scene navigation bar, and wait for it to be drawn. */
+export async function viewScene(page: Page, scene: Uuid): Promise<void> {
+    // scenes other than the active one are listed only once the bar is expanded
+    const entry = page.locator(`#scene-navigation [data-scene-id="${idOf(scene)}"]`);
+    if (!(await entry.isVisible())) await page.locator("#scene-navigation-expand").click();
+    await entry.click();
+    const drawn = (id: string) => canvas.ready && canvas.scene?.id === id;
+    await page.waitForFunction(drawn, idOf(scene));
+}

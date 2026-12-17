@@ -9,6 +9,7 @@ export function stim_sync(source, ...args) {
         try {
             // pull the path of the status to apply
             let status = game.settings.get("ffg-star-wars-enhancements", "stimpack-sync-status");
+            let name = game.i18n.localize("ffg-star-wars-enhancements.stimpack-sync-effect");
             /*
                 We can't modify tokens that aren't currently rendered, so we hook the update actor AND scene load calls
                 (and handle each a different way)
@@ -28,13 +29,19 @@ export function stim_sync(source, ...args) {
                     );
 
                     // look up relevant info
-                    let actor_id = our_args["_id"];
+                    let actor = args[0];
                     let stimpack_usage = our_args["system"]["stats"]["medical"]["uses"];
-                    let tokens = canvas.tokens.placeables.filter((token) => token.document.actorId === actor_id);
+                    // an unlinked token's actor is its own, and knows its token; a world actor shows
+                    // on the tokens linked to it
+                    let tokens = actor.isToken
+                        ? [actor.token?.object].filter((token) => token)
+                        : canvas.tokens.placeables.filter(
+                              (token) => token.document.actorLink && token.document.actorId === actor.id
+                          );
 
                     // update the tokens
                     for (var x = 0; x < tokens.length; x++) {
-                        update_status(tokens[x], stimpack_usage, status);
+                        update_status(tokens[x], stimpack_usage, status, name);
                     }
                 }
             } else if (source === "canvasReady") {
@@ -51,7 +58,7 @@ export function stim_sync(source, ...args) {
                         );
 
                         // update the tokens
-                        update_status(token, stimpack_usage, status);
+                        update_status(token, stimpack_usage, status, name);
                     }
                 }
             }

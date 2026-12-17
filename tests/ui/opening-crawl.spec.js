@@ -67,3 +67,28 @@ test("refuses a journal with no episode heading", async ({ page }) => {
     await expect(page.locator("#notifications .notification.warning:not(.permanent)")).toBeVisible();
     await expect(page.locator("#ffg-star-wars-enhancements-opening-crawl")).toHaveCount(0);
 });
+
+test("closes itself once the intro has played", async ({ page, world }) => {
+    // the whole intro cut to a second, so the wait for the close is short
+    const timings = ["text-delay", "text-duration", "crawl-delay", "crawl-duration", "crawl-duration-adjust"];
+    for (const timing of [...timings, "pan-delay", "pan-duration"]) {
+        await world.setModuleSetting(`opening-crawl-intro-${timing}`, 0);
+    }
+    await world.setModuleSetting("opening-crawl-intro-close-delay", 1);
+    await page.evaluate(async (id) => {
+        const folder = await Folder.create({
+            name: game.settings.get(id, "opening-crawl-folder"),
+            type: "JournalEntry",
+        });
+        const content = "<h1>Episode X</h1><h2>Title</h2><p>Body</p>";
+        await JournalEntry.create({ name: "Short", folder: folder.id, pages: [{ name: "Crawl", text: { content } }] });
+    }, MODULE_ID);
+
+    await openPicker(page);
+    const picker = page.locator("#ffg-star-wars-enhancements-opening-crawl-select");
+    await picker.locator('button[type="submit"]:not(.create)').click();
+
+    const crawl = page.locator("#ffg-star-wars-enhancements-opening-crawl");
+    await expect(crawl).toBeVisible();
+    await expect(crawl).toHaveCount(0, { timeout: 15_000 });
+});

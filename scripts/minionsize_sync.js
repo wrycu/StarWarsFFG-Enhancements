@@ -39,10 +39,9 @@ export function minionsize_sync(source, ...args) {
                         }
                     } else {
                         log(module_name, "Updating an unlinked token");
-                        let token = canvas.tokens.placeables.find(
-                            (searchedtoken) => searchedtoken.actor._id === actor._id
-                        );
-                        update_minion_status(token, minionSize);
+                        // an unlinked token's actor is its own, and knows its token - other tokens
+                        // made from the same actor are other groups
+                        update_minion_status(actor.token?.object, minionSize);
                     }
                 } else {
                     log(module_name, "Minion size not found.");
@@ -73,20 +72,22 @@ async function update_minion_status(token, minionSize) {
     // pull the path of the status to apply
     let status = game.settings.get("ffg-star-wars-enhancements", "minionsize-sync-status");
     let status_zero = game.settings.get("ffg-star-wars-enhancements", "minionsize-sync-status-zero");
+    let name = game.i18n.localize("ffg-star-wars-enhancements.minionsize-sync-effect");
+    let name_zero = game.i18n.localize("ffg-star-wars-enhancements.minionsize-sync-effect-zero");
 
     if (minionSize !== undefined) {
         // If no minions are left, let's show a special status icon and remove it otherwise
         if (minionSize < 1) {
-            await update_status(token, 0, status);
+            await update_status(token, 0, status, name);
             //re-creates status_zero for no value "1" be shown on update
-            await update_status(token, 1, status_zero);
+            await update_status(token, 1, status_zero, name_zero);
         } else {
-            await update_status(token, 0, status_zero);
+            await update_status(token, 0, status_zero, name_zero);
             if (minionSize === 1) {
                 // Sometimes, Rivals are imported as minions (swa,...) if quantity is one, no icons are set
-                await update_status(token, 0, status);
+                await update_status(token, 0, status, name);
             } else {
-                await update_status(token, minionSize, status);
+                await update_status(token, minionSize, status, name);
             }
         }
         log(module_name, `Updating token with ${minionSize} minionsize uses`);

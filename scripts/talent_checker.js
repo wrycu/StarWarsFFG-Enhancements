@@ -99,7 +99,8 @@ export function talent_checker() {
                     await update_status(
                         token,
                         ranks,
-                        game.settings.get("ffg-star-wars-enhancements", "talent-checker-status")
+                        game.settings.get("ffg-star-wars-enhancements", "talent-checker-status"),
+                        game.i18n.localize("ffg-star-wars-enhancements.talent-checker.effect")
                     );
                 }
                 if (game.settings.get("ffg-star-wars-enhancements", "stimpack-sync-enable") && window.EffectCounter) {
@@ -109,7 +110,8 @@ export function talent_checker() {
                         await update_status(
                             token,
                             stimpack_used,
-                            game.settings.get("ffg-star-wars-enhancements", "stimpack-sync-status")
+                            game.settings.get("ffg-star-wars-enhancements", "stimpack-sync-status"),
+                            game.i18n.localize("ffg-star-wars-enhancements.stimpack-sync-effect")
                         );
                     }
                 }
@@ -130,7 +132,8 @@ export function talent_checker() {
                 await update_status(
                     token,
                     ranks,
-                    game.settings.get("ffg-star-wars-enhancements", "talent-checker-status")
+                    game.settings.get("ffg-star-wars-enhancements", "talent-checker-status"),
+                    game.i18n.localize("ffg-star-wars-enhancements.talent-checker.effect")
                 );
             }
             if (game.settings.get("ffg-star-wars-enhancements", "stimpack-sync-enable") && window.EffectCounter) {
@@ -140,7 +143,8 @@ export function talent_checker() {
                     await update_status(
                         token,
                         stimpack_used,
-                        game.settings.get("ffg-star-wars-enhancements", "stimpack-sync-status")
+                        game.settings.get("ffg-star-wars-enhancements", "stimpack-sync-status"),
+                        game.i18n.localize("ffg-star-wars-enhancements.stimpack-sync-effect")
                     );
                 }
             }
@@ -179,23 +183,29 @@ function get_ranks(actor) {
     return ranks;
 }
 
-export async function update_status(token, ranks, icon_path) {
-    let active = ranks !== 0;
-    if (!window.EffectCounter) {
-        // the user doesn't have status icon counters installed; they don't get a count
-        log(module_name, "Adding status to token");
-        token.toggleEffect(icon_path, { active: active });
+/**
+ * Show a count on one of a token's status icons, or take the icon away when the count is 0.
+ *
+ * The icon is an effect on the token's actor, found by its image. Status Icon Counters draws the
+ * count on it, and takes a new effect's starting count from its `statuscounter.value` flag.
+ */
+export async function update_status(token, count, icon_path, name) {
+    let actor = token?.actor;
+    if (!actor) {
+        return;
+    }
+    let effect = actor.effects.find((e) => e.img === icon_path);
+    if (!count) {
+        log(module_name, "Removing status " + icon_path + " from " + actor.name);
+        await effect?.delete();
+    } else if (!effect) {
+        log(module_name, "Adding status " + icon_path + " to " + actor.name + " with count " + count);
+        let data = { name: name, img: icon_path, flags: { statuscounter: { value: count } } };
+        await actor.createEmbeddedDocuments("ActiveEffect", [data]);
     } else {
-        log(module_name, "Adding status rank " + ranks + " to token");
-        // no need to search for the effect ourselves, as this is done in the underlying libraries
-        let new_counter = new ActiveEffectCounter(ranks, icon_path, token.document);
-        // render it
-        if (active) {
-            await new_counter.update();
-        } else {
-            // setValue() with a value of 0 clears the effect while update() does not
-            await new_counter.setValue(0);
-        }
+        log(module_name, "Setting status " + icon_path + " on " + actor.name + " to " + count);
+        // without Status Icon Counters there is no count to show - the icon alone will do
+        await effect.statusCounter?.setValue(count);
     }
 }
 

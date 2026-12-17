@@ -408,7 +408,9 @@ async function socket_listener(data) {
             }
         }
         
-        let crawl = new OpeningCrawlApplication(data).render(true);
+        // keep the application: render() hands back a promise, which cannot be closed
+        let crawl = new OpeningCrawlApplication(data);
+        crawl.render(true);
         if (game.settings.get("ffg-star-wars-enhancements", "opening-crawl-intro-close-delay") != 0) {
             await sleep(get_total_intro_duration() * 1000);
             crawl.close();
