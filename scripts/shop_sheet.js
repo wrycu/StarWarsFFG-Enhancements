@@ -245,6 +245,14 @@ export class Vendor extends ActorSheetFFGV2 {
     }
 
     /**
+     * Save the vendor's form, which holds only a name and a portrait - not the character fields the
+     * system's own update expects, and fails without.
+     */
+    async _updateObject(event, formData) {
+        return this.actor.update(formData);
+    }
+
+    /**
      * Activate event listeners using the prepared sheet HTML
      * @param html {HTML}   The prepared HTML object ready to be rendered into the DOM
      */

@@ -1,17 +1,13 @@
-import { test, expect } from "../support/fixtures";
+import { test, expect, MODULE_ID } from "../support/fixtures";
+import { useModuleTool } from "../support/pages/canvas";
 
 /**
  * The opening crawl, driven the way a GM reaches it: through the module's scene controls.
  * Those only exist with a canvas, so this runs in the `canvas` project.
  */
 
-const MODULE_ID = "ffg-star-wars-enhancements";
-
 /** Open the crawl picker from the module's scene control group. */
-async function openPicker(page) {
-    await page.locator(`#scene-controls-layers button[data-control="${MODULE_ID}"]`).click();
-    await page.locator('#scene-controls-tools button[data-tool="opening-crawl"]').click();
-}
+const openPicker = (page) => useModuleTool(page, "Opening crawl");
 
 test.beforeEach(async ({ world, page }) => {
     await world.scene();

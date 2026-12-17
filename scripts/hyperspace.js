@@ -53,6 +53,8 @@ class HyperspaceSelectApplication extends FormApplication {
             template: "modules/ffg-star-wars-enhancements/templates/hyperspace_select.html",
             id: "ffg-star-wars-enhancements-hyperspace-select",
             title: game.i18n.localize("ffg-star-wars-enhancements.controls.hyperspace.title"),
+            // closed once a jump launches, so a GM who missed a scene can pick it
+            closeOnSubmit: false,
         });
     }
     async getData() {
@@ -68,6 +70,15 @@ class HyperspaceSelectApplication extends FormApplication {
     }
 
     _updateObject(event, data) {
+        // every jump needs somewhere to land, and the scene for each part of it that plays
+        let needed = ["target_scene"];
+        if (data.transition_type !== "exit_hyperspace") needed.push("hyperspace_enter");
+        if (data.transition_type !== "enter_hyperspace") needed.push("hyperspace_exit");
+        if (needed.some((field) => !game.scenes.get(data[field]))) {
+            ui.notifications.warn(game.i18n.localize("ffg-star-wars-enhancements.hyperspace.missing-scene"));
+            return;
+        }
+        this.close();
         launch_hyperspace(data);
         log("hyperspace", "select");
     }

@@ -317,7 +317,8 @@ class TitleCardsApplication extends Application {
 
         audio_helper.preload(this.data.music).then(async (sound) => {
             callback();
-            await sleep(game.settings.get("ffg-star-wars-enhancements", "title-cards-music-delay"));
+            // the setting is in seconds
+            await sleep(game.settings.get("ffg-star-wars-enhancements", "title-cards-music-delay") * 1000);
             sound.play({
                 volume: volume,
             });

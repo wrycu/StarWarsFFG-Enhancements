@@ -52,6 +52,9 @@ const CANVAS = [
     "**/scene-controls.spec.js",
     "**/talent-bulk-update.spec.js",
     "**/token-status.spec.js",
+    "**/title-cards.spec.js",
+    "**/hyperspace.spec.js",
+    "**/shop.spec.js",
 ];
 
 /* Force GPU locally, do not force in CI (which has no GPU) */

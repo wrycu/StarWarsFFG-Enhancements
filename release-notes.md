@@ -1,3 +1,15 @@
+`3.0.1` - 2026-12-17
+- ENHANCEMENT: The module now has integration tests to reduce the changes of regressions and make future Foundry version bumps easier
+- Hyperspace transition
+  - FIX: Hyperspace transition now errors if no target scene is selected
+- Title Card
+  - FIX: Correct mismatch between stated delay and actual delay units
+- Shop
+  - FIX: The shop now takes fixed dice results (such as advantage) into account
+  - FIX: The shop now uses gear/attachment rarity into account
+  - FIX: Shops which cannot generate enough items now warn and return what was generated
+  - FIX: Off-by-one error for max items
+  - FIX: Closing a vendor sheet no longer throws an error
 
 `3.0.0` - 2026-03-28
 - Improvement: [Talent Reminders!](https://github.com/wrycu/StarWarsFFG-Enhancements/pull/232)

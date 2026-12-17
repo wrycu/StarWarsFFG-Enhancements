@@ -1,5 +1,6 @@
 import { test, expect, api, MODULE_ID } from "../support/fixtures";
 import { readModuleFlag } from "../support/flags";
+import { useModuleTool } from "../support/pages/canvas";
 import { closeSheet, dismissPermanentNotifications } from "../support/pages/sheets";
 
 /**
@@ -18,8 +19,7 @@ const fresh = (label) => `${label}-${Date.now().toString(36)}`;
 async function openBulkUpdate(page, world) {
     await world.scene();
     await dismissPermanentNotifications(page);
-    await page.locator(`#scene-controls-layers button[data-control="${MODULE_ID}"]`).click();
-    await page.locator('#scene-controls-tools button[data-tool="Bulk Talent Update"]').click();
+    await useModuleTool(page, "Bulk update talent skill associations");
     const dialog = page.locator("#effg-talent-bulk-update");
     await expect(dialog).toBeVisible();
     return dialog;

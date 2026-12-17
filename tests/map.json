@@ -57,6 +57,13 @@
         "scripts/talent_checker.js": ["tests/ui/token-status.spec.js"],
         "scripts/minionsize_sync.js": ["tests/ui/token-status.spec.js"],
         "scripts/stim_sync.js": ["tests/ui/token-status.spec.js"],
-        "scripts/strain_reminder.js": ["tests/ui/token-status.spec.js"]
+        "scripts/strain_reminder.js": ["tests/ui/token-status.spec.js"],
+        "scripts/title_cards.js": ["tests/ui/title-cards.spec.js"],
+        "templates/title_cards.html": ["tests/ui/title-cards.spec.js"],
+        "scripts/hyperspace.js": ["tests/ui/hyperspace.spec.js"],
+        "templates/hyperspace_select.html": ["tests/ui/hyperspace.spec.js"],
+        "scripts/shop.js": ["tests/ui/shop.spec.js"],
+        "scripts/shop_sheet.js": ["tests/ui/shop.spec.js"],
+        "templates/shop/**": ["tests/ui/shop.spec.js"]
     }
 }

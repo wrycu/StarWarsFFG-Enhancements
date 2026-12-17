@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { Uuid } from "../../system/support/api";
 import { idOf } from "../flags";
+import { MODULE_ID } from "../module";
 import { showSidebarTab } from "./sheets";
 
 /**
@@ -84,4 +85,10 @@ export async function viewScene(page: Page, scene: Uuid): Promise<void> {
     await entry.click();
     const drawn = (id: string) => canvas.ready && canvas.scene?.id === id;
     await page.waitForFunction(drawn, idOf(scene));
+}
+
+/** Use one of the tools in the module's scene control group, found by the title it shows. */
+export async function useModuleTool(page: Page, title: string): Promise<void> {
+    await page.locator(`#scene-controls-layers button[data-control="${MODULE_ID}"]`).click();
+    await page.locator("#scene-controls-tools").getByRole("button", { name: title, exact: true }).click();
 }
