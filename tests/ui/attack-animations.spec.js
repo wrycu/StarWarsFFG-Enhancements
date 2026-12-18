@@ -118,7 +118,7 @@ test.describe("for a weapon on a specific actor", () => {
         const { actor } = await armed(page, world, "gunner");
         const pc = await armed(page, world, "hero");
         const unarmed = await world.actor({ actor: "character", label: "pacifist" });
-        const player = await page.evaluate(() => game.users.find((u) => !u.isGM).id);
+        const player = await world.player();
         await api.update(page, pc.actor, { [`ownership.${player}`]: 3 });
 
         await useModuleTool(page, "Attack Animation For Item On Specific Actor");

@@ -113,6 +113,21 @@ export class ModuleWorld extends World {
         }, `${MODULE_ID}.${key}`);
     }
 
+    /**
+     * The id of a user who is not a GM, made for the test when the world has none - a world fresh
+     * from CI has only the Gamemaster. Teardown removes one it made.
+     */
+    async player(): Promise<string> {
+        const existing = await this.page.evaluate(() => game.users.find((u: any) => !u.isGM)?.id ?? null);
+        if (existing) return existing;
+        const uuid = await this.page.evaluate(async () => {
+            const user = await game.users.documentClass.create({ name: "qa-player", role: CONST.USER_ROLES.PLAYER });
+            return user.uuid;
+        });
+        this.track(uuid);
+        return uuid.split(".").pop() as string;
+    }
+
     /** Is another module installed in this Foundry - enabled or not? */
     async hasModule(id: string): Promise<boolean> {
         return this.page.evaluate((id) => game.modules.has(id), id);

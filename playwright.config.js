@@ -82,8 +82,9 @@ export default defineConfig({
     retries: process.env.CI ? 2 : 0,
     /* Extend timeout for CI, which has no GPU */
     timeout: process.env.CI ? 120_000 : 30_000,
-    /* The report opens itself on a failed local run; CI uploads it as an artifact instead */
-    reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : [["html", { open: "on-failure" }]],
+    /* The report opens itself on a failed local run; CI uploads it as an artifact instead, and lists each test and
+       its time in the log as it goes */
+    reporter: process.env.CI ? [["github"], ["list"], ["html", { open: "never" }]] : [["html", { open: "on-failure" }]],
     use: {
         /* Tests navigate with paths only ('/game'), which resolve against this. */
         baseURL,

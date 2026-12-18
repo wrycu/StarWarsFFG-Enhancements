@@ -40,7 +40,7 @@ async function shopper(page, world) {
     const sure = { rank: 2, success: 10 };
     const overrides = { characteristics: { Presence: { value: 3 } }, skills: { Negotiation: sure, Streetwise: sure } };
     const actor = await world.actor({ actor: "character", label: "shopper", actorOverrides: overrides });
-    const player = await page.evaluate(() => game.users.find((u) => !u.isGM).id);
+    const player = await world.player();
     await api.update(page, actor, { [`ownership.${player}`]: 3 });
     return api.read(page, actor, "name");
 }

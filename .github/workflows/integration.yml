@@ -70,7 +70,8 @@ jobs:
         needs: gate
         runs-on: ubuntu-latest
         environment: ${{ needs.gate.outputs.environment }}
-        timeout-minutes: 45
+        # TEMPORARY: generous until a full run has been timed on the runner
+        timeout-minutes: 90
 
         steps:
             - uses: actions/checkout@v4
@@ -154,6 +155,10 @@ jobs:
                     --exclude=playwright-report --exclude=tests/.auth --exclude=data \
                     ./ "${RUNNER_TEMP}/foundry-module/"
                   find "${RUNNER_TEMP}/foundry-module" -type l -delete
+                  # Writable, and by Foundry's uid 1000: the compendiums ship in the old NeDB format,
+                  # which Foundry converts on first load by writing beside them - a module it cannot
+                  # write to has no compendiums at all
+                  chmod -R 777 "${RUNNER_TEMP}/foundry-module"
 
             # Foundry asks a human to accept the licence agreement on first run
             - name: Accept the licence
@@ -180,7 +185,7 @@ jobs:
                     --hostname foundry-ci \
                     --publish 127.0.0.1:30000:30000 \
                     --volume "${RUNNER_TEMP}/foundry-data:/data/Data" \
-                    --volume "${RUNNER_TEMP}/foundry-module:/data/Data/modules/ffg-star-wars-enhancements:ro" \
+                    --volume "${RUNNER_TEMP}/foundry-module:/data/Data/modules/ffg-star-wars-enhancements" \
                     --volume "${RUNNER_TEMP}/foundry-config:/data/Config" \
                     --env FOUNDRY_LICENSE_KEY \
                     --env FOUNDRY_WORLD=qa \
