@@ -266,7 +266,7 @@ class OpeningCrawlApplication extends HandlebarsApplicationMixin(ApplicationV2) 
         let volume = game.settings.get("core", "globalPlaylistVolume");
         const sound = this.data.sound;
         const delay = game.settings.get("ffg-star-wars-enhancements", "opening-crawl-music-delay") * 1000;
-        
+
         await sleep(delay);
         sound.play({
             volume: volume,
@@ -368,7 +368,7 @@ export function launch_opening_crawl(data) {
     const musicSetting = game.settings.get("ffg-star-wars-enhancements", "opening-crawl-music");
     // Only set music if it's a non-empty string
     const music = musicSetting && typeof musicSetting === "string" && musicSetting.trim() !== "" ? musicSetting : null;
-    
+
     if (!music) {
         log("opening-crawl", "no music configured");
     }
@@ -378,7 +378,7 @@ export function launch_opening_crawl(data) {
         logo: game.settings.get("ffg-star-wars-enhancements", "opening-crawl-logo"),
         music: music,
     });
-    
+
     game.socket.emit("module.ffg-star-wars-enhancements", data);
     socket_listener(data);
     log("opening-crawl", "event emmitted");
@@ -405,7 +405,7 @@ async function socket_listener(data) {
                 data.sound = null;
             }
         }
-        
+
         // keep the application: render() hands back a promise, which cannot be closed
         let crawl = new OpeningCrawlApplication(data);
         crawl.render(true);
@@ -449,7 +449,7 @@ class OpeningCrawlSelectApplication extends HandlebarsApplicationMixin(Applicati
 
     _onRender(context, options) {
         super._onRender(context, options);
-        
+
         // Handle form submission - ApplicationV2 uses this.element which is a jQuery object or HTMLElement
         const element = this.element instanceof jQuery ? this.element[0] : this.element;
         const form = element?.querySelector("form");

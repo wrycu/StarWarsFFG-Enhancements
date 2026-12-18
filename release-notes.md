@@ -1,76 +1,78 @@
 `3.0.1` - 2026-12-17
-- ENHANCEMENT: The module now has integration tests to reduce the changes of regressions and make future Foundry version bumps easier
-- REMOVED: Automatic renaming of combatants to PC/NPC (this has been supported by the system for a while now)
-- Hyperspace transition
-  - FIX: Hyperspace transition now errors if no target scene is selected
-- Title Card
-  - FIX: Correct mismatch between stated delay and actual delay units
-- Shop
-  - FIX: The shop now takes fixed dice results (such as advantage) into account
-  - FIX: The shop now uses gear/attachment rarity into account
-  - FIX: Shops which cannot generate enough items now warn and return what was generated
-  - FIX: Off-by-one error for max items
-  - FIX: Closing a vendor sheet no longer throws an error
-  - FIX: Dice pool for finding item now uses correct number of dice
-- Attack Animations
-  - FIX: Animations now randomly select from min-max range instead of always using the max
-  - FIX: Animations now play the specified count instead of 1 fewer
-  - FIX: The "configure by item" and "configure by name" dialogs work again in Foundry v13
-  - FIX: Saving the attack animation settings no longer overwrites the by-name entries with "[object Object]"
-- Hologram
-  - FIX: Toggle is now done based on the state of each token, not the selected one
-  - FIX: Toggling now leaves filters applied outside the module intact
-- Special Ammo
-  - FIX: A round is spent once per roll, rather than whenever the chat message is drawn
-  - FIX: The chat card shows the ammo as it was at the time of the roll
-  - FIX: Deleting a weapon's selected ammo, or using its last magazine, clears the selection
-  - FIX: The ammo section no longer sometimes appears twice on a weapon sheet
-- Stimpack sync / Minion size sync / Talent checker
-  - FIX: Status icons and counts are applied correctly
-  - FIX: An unlinked token's stimpack or minion count no longer shows on other tokens of the same actor
+
+-   ENHANCEMENT: The module now has integration tests to reduce the changes of regressions and make future Foundry version bumps easier
+-   REMOVED: Automatic renaming of combatants to PC/NPC (this has been supported by the system for a while now)
+-   Hyperspace transition
+    -   FIX: Hyperspace transition now errors if no target scene is selected
+-   Title Card
+    -   FIX: Correct mismatch between stated delay and actual delay units
+-   Shop
+    -   FIX: The shop now takes fixed dice results (such as advantage) into account
+    -   FIX: The shop now uses gear/attachment rarity into account
+    -   FIX: Shops which cannot generate enough items now warn and return what was generated
+    -   FIX: Off-by-one error for max items
+    -   FIX: Closing a vendor sheet no longer throws an error
+    -   FIX: Dice pool for finding item now uses correct number of dice
+-   Attack Animations
+    -   FIX: Animations now randomly select from min-max range instead of always using the max
+    -   FIX: Animations now play the specified count instead of 1 fewer
+    -   FIX: The "configure by item" and "configure by name" dialogs work again in Foundry v13
+    -   FIX: Saving the attack animation settings no longer overwrites the by-name entries with "[object Object]"
+-   Hologram
+    -   FIX: Toggle is now done based on the state of each token, not the selected one
+    -   FIX: Toggling now leaves filters applied outside the module intact
+-   Special Ammo
+    -   FIX: A round is spent once per roll, rather than whenever the chat message is drawn
+    -   FIX: The chat card shows the ammo as it was at the time of the roll
+    -   FIX: Deleting a weapon's selected ammo, or using its last magazine, clears the selection
+    -   FIX: The ammo section no longer sometimes appears twice on a weapon sheet
+-   Stimpack sync / Minion size sync / Talent checker
+    -   FIX: Status icons and counts are applied correctly
+    -   FIX: An unlinked token's stimpack or minion count no longer shows on other tokens of the same actor
 
 `3.0.0` - 2026-03-28
-- Improvement: [Talent Reminders!](https://github.com/wrycu/StarWarsFFG-Enhancements/pull/232)
-- Improvement: [special ammo feature](https://github.com/wrycu/StarWarsFFG-Enhancements/wiki/Special-Ammo)
-- FIX: Dice helper now works with Foundry VTT v13 (thanks `DukeVenator`!)
-- Improvement: Ukrainian localization provided
-  - Updated `createChatMessage` hook signature to match v13 API
-  - Fixed Collection handling to use `game.messages.get()` for retrieving ChatMessage documents
-  - Added guards against missing rolls and improved error handling
-  - Improved ChatMessage document handling to support both wrapper objects and direct document access
-  - Enhanced message retrieval to work correctly with v13's Collection system
-- FIX: Opening crawl now works with Foundry VTT v13 (thanks `DukeVenator`!)
-  - Migrated to ApplicationV2
-  - Updated audio preloading
-- Fix Actors.registerSheet deprecation callout for FoundryVTT v13+ (thanks `DukeVenator`!)
-- FIX: Opening crawl speed multiplier and toolbar improvements ([#212](https://github.com/wrycu/StarWarsFFG-Enhancements/issues/212)) (thanks `DukeVenator`!)
-  - Fixes
-    - Added crawl text speed multiplier setting to fix long text display issues
-    - Fixed toolbar opening crawl menu button not being clickable
-  - Improvements
-    - Speed multiplier (default 1.0) allows independent control of text movement speed
-    - Higher values (e.g., 1.3) make text move faster, allowing longer text to fully display
-    - Works with duration setting: effective movement = duration ÷ speed
-    - Updated all crawl-related tooltips with better explanations of duration and speed relationship
-    - Enhanced tooltips provide guidance for when to use speed vs duration for long text issues
-- FIX: Various shop fixes & enhancements ([#196](https://github.com/wrycu/StarWarsFFG-Enhancements/issues/196))
-  - Fixes
-    - Correct shop table width
-    - Correct shop table height
-    - Correct GM-only label of "buy item" to correctly show "delete item"
-  - Enhancements
-    - Shops can now keep inventory when regenerating
-    - Add label to regenerate inventory button
-    - Show GM stock item price (MSRP)
-    - Added GM functionality to show shop to players (they must have access to the actor)
-    - Add the ability to require the presence or absense of item tags when generating shop inventory
-    - Add minimum and maximum price limits
-- Fix: Added TokenMagic as an optional dependency (it already was, but was not declared)
+
+-   Improvement: [Talent Reminders!](https://github.com/wrycu/StarWarsFFG-Enhancements/pull/232)
+-   Improvement: [special ammo feature](https://github.com/wrycu/StarWarsFFG-Enhancements/wiki/Special-Ammo)
+-   FIX: Dice helper now works with Foundry VTT v13 (thanks `DukeVenator`!)
+-   Improvement: Ukrainian localization provided
+    -   Updated `createChatMessage` hook signature to match v13 API
+    -   Fixed Collection handling to use `game.messages.get()` for retrieving ChatMessage documents
+    -   Added guards against missing rolls and improved error handling
+    -   Improved ChatMessage document handling to support both wrapper objects and direct document access
+    -   Enhanced message retrieval to work correctly with v13's Collection system
+-   FIX: Opening crawl now works with Foundry VTT v13 (thanks `DukeVenator`!)
+    -   Migrated to ApplicationV2
+    -   Updated audio preloading
+-   Fix Actors.registerSheet deprecation callout for FoundryVTT v13+ (thanks `DukeVenator`!)
+-   FIX: Opening crawl speed multiplier and toolbar improvements ([#212](https://github.com/wrycu/StarWarsFFG-Enhancements/issues/212)) (thanks `DukeVenator`!)
+    -   Fixes
+        -   Added crawl text speed multiplier setting to fix long text display issues
+        -   Fixed toolbar opening crawl menu button not being clickable
+    -   Improvements
+        -   Speed multiplier (default 1.0) allows independent control of text movement speed
+        -   Higher values (e.g., 1.3) make text move faster, allowing longer text to fully display
+        -   Works with duration setting: effective movement = duration ÷ speed
+        -   Updated all crawl-related tooltips with better explanations of duration and speed relationship
+        -   Enhanced tooltips provide guidance for when to use speed vs duration for long text issues
+-   FIX: Various shop fixes & enhancements ([#196](https://github.com/wrycu/StarWarsFFG-Enhancements/issues/196))
+    -   Fixes
+        -   Correct shop table width
+        -   Correct shop table height
+        -   Correct GM-only label of "buy item" to correctly show "delete item"
+    -   Enhancements
+        -   Shops can now keep inventory when regenerating
+        -   Add label to regenerate inventory button
+        -   Show GM stock item price (MSRP)
+        -   Added GM functionality to show shop to players (they must have access to the actor)
+        -   Add the ability to require the presence or absense of item tags when generating shop inventory
+        -   Add minimum and maximum price limits
+-   Fix: Added TokenMagic as an optional dependency (it already was, but was not declared)
 
 `2.1.2` - 2025-06-15
 
--  FIX: Default compendiums for the shop cannot be found ([#213](https://github.com/wrycu/StarWarsFFG-Enhancements/issues/213))
--  FIX: Update Spanish translation (thanks `@mcalduch`!)
+-   FIX: Default compendiums for the shop cannot be found ([#213](https://github.com/wrycu/StarWarsFFG-Enhancements/issues/213))
+-   FIX: Update Spanish translation (thanks `@mcalduch`!)
 
 `2.1.1` - 2024-06-15
 

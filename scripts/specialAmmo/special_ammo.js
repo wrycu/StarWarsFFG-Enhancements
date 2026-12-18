@@ -171,7 +171,12 @@ async function _spendAmmo(message) {
                     ...ammoData,
                     ammoCurrent: ammoData.ammoMax,
                 });
-                log("special_ammo", `Depleted magazine for ${ammoItem.name}. Quantity: ${currentQty - 1}. Ammo reset to ${ammoData.ammoMax}.`);
+                log(
+                    "special_ammo",
+                    `Depleted magazine for ${ammoItem.name}. Quantity: ${currentQty - 1}. Ammo reset to ${
+                        ammoData.ammoMax
+                    }.`
+                );
             } else {
                 // Last one — decrease quantity to 0, and the weapon has nothing left to pick
                 await ammoItem.update({ "system.quantity.value": 0 });
@@ -310,10 +315,7 @@ async function _injectGearAmmoUI(gear, html) {
         ammoCurrent,
     };
 
-    const rendered = await renderTemplate(
-        `modules/${MODULE_ID}/templates/specialAmmo/gear_ammo.html`,
-        templateData
-    );
+    const rendered = await renderTemplate(`modules/${MODULE_ID}/templates/specialAmmo/gear_ammo.html`, templateData);
 
     // Inject after the weapon-values container in gear sheet
     const weaponValues = html.find(".weapon-values").last();
@@ -399,10 +401,9 @@ function _summarizeQualities(gear) {
 async function _injectGearQualities(gear, html) {
     const qualities = _summarizeQualities(gear);
 
-    const rendered = await renderTemplate(
-        `modules/${MODULE_ID}/templates/specialAmmo/gear_qualities.html`,
-        { qualities }
-    );
+    const rendered = await renderTemplate(`modules/${MODULE_ID}/templates/specialAmmo/gear_qualities.html`, {
+        qualities,
+    });
 
     // Inject into the attributes tab
     const attributesTab = html.find('.tab[data-tab="attributes"]');
@@ -417,9 +418,9 @@ async function _injectGearQualities(gear, html) {
         const clickedId = li.data("item-id");
         const clickedType = li.data("item-type");
         const parentObject = await fromUuid(gear.uuid);
-        let clickedObject = parentObject.system[clickedType].find(i => i._id === clickedId);
+        let clickedObject = parentObject.system[clickedType].find((i) => i._id === clickedId);
         if (!clickedObject) {
-            clickedObject = parentObject.system[clickedType].find(i => i.name === li.data("upgrade-name"));
+            clickedObject = parentObject.system[clickedType].find((i) => i.name === li.data("upgrade-name"));
         }
         const { itemEditor } = await import("../../../../systems/starwarsffg/modules/items/item-editor.js"); // TODO: if item-editor can be exported, we could've used less fragile import method, but should work so far
         const typeChoices = {};
@@ -469,9 +470,7 @@ async function _injectGearQualities(gear, html) {
             const modifiers = [...(gear.system.itemmodifier || [])];
             const existing = modifiers.find((m) => m.name === droppedItem.name);
             if (existing) {
-                existing.system.rank = (
-                    parseInt(existing.system.rank) + parseInt(droppedItem.system.rank)
-                ).toString();
+                existing.system.rank = (parseInt(existing.system.rank) + parseInt(droppedItem.system.rank)).toString();
             } else {
                 const newMod = droppedItem.toObject();
                 newMod._id = foundry.utils.randomID();

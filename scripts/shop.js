@@ -3,7 +3,19 @@ import { log_msg as log } from "./util.js";
 let module_name = "shop_generator";
 
 class Shop {
-    constructor(shady, specialization, min_items, max_items, location, actor, base_price, min_price, max_price, tags_must_contain, tags_must_not_contain) {
+    constructor(
+        shady,
+        specialization,
+        min_items,
+        max_items,
+        location,
+        actor,
+        base_price,
+        min_price,
+        max_price,
+        tags_must_contain,
+        tags_must_not_contain
+    ) {
         /*
         Shop generator
         PURPOSE:
@@ -110,10 +122,18 @@ class Shop {
         this.base_price = parseInt(base_price);
         this.min_price = parseInt(min_price);
         this.max_price = parseInt(max_price);
-        this.tags_must_contain = tags_must_contain ?
-            tags_must_contain.split(",").map(t => t.trim().toLowerCase()).filter(t => t.length > 0): [];
-        this.tags_must_not_contain = tags_must_not_contain ?
-            tags_must_not_contain.split(",").map(t => t.trim().toLowerCase()).filter(t => t.length > 0): [];
+        this.tags_must_contain = tags_must_contain
+            ? tags_must_contain
+                  .split(",")
+                  .map((t) => t.trim().toLowerCase())
+                  .filter((t) => t.length > 0)
+            : [];
+        this.tags_must_not_contain = tags_must_not_contain
+            ? tags_must_not_contain
+                  .split(",")
+                  .map((t) => t.trim().toLowerCase())
+                  .filter((t) => t.length > 0)
+            : [];
         log(module_name, "Shop Initialized!");
     }
 
@@ -191,30 +211,22 @@ class Shop {
                 );
             } else if (
                 this.tags_must_contain.length > 0 &&
-                !this.tags_must_contain.every(tag => possible_item.system.metadata?.tags?.map(t => t.toLowerCase()).includes(tag))
+                !this.tags_must_contain.every((tag) =>
+                    possible_item.system.metadata?.tags?.map((t) => t.toLowerCase()).includes(tag)
+                )
             ) {
-                log(
-                    module_name,
-                    "Rejected item " + possible_item.name + " (missing required tags)"
-                );
+                log(module_name, "Rejected item " + possible_item.name + " (missing required tags)");
             } else if (
                 this.tags_must_not_contain.length > 0 &&
-                this.tags_must_not_contain.some(tag => possible_item.system.metadata?.tags?.map(t => t.toLowerCase()).includes(tag))
+                this.tags_must_not_contain.some((tag) =>
+                    possible_item.system.metadata?.tags?.map((t) => t.toLowerCase()).includes(tag)
+                )
             ) {
-                log(
-                    module_name,
-                    "Rejected item " + possible_item.name + " (has excluded tags)"
-                );
+                log(module_name, "Rejected item " + possible_item.name + " (has excluded tags)");
             } else if (parseInt(possible_item.system.price.value) < this.min_price) {
-                log(
-                    module_name,
-                    "Rejected item " + possible_item.name + " (price below minimum)"
-                );
+                log(module_name, "Rejected item " + possible_item.name + " (price below minimum)");
             } else if (parseInt(possible_item.system.price.value) > this.max_price) {
-                log(
-                    module_name,
-                    "Rejected item " + possible_item.name + " (price above maximum)"
-                );
+                log(module_name, "Rejected item " + possible_item.name + " (price above maximum)");
             } else {
                 // the item is a fit for our shop, roll to see if the actor finds it or not
                 log(module_name, "Rolling to see if we find the item in the shop or not");
@@ -377,7 +389,7 @@ class Shop {
                     roll: result_string,
                     dice_string: pool.renderDiceExpression(),
                 },
-            }
+            };
         } else {
             return {
                 accepted: false,
@@ -496,7 +508,7 @@ class ShopGenerator extends FormApplication {
             data["min_price"],
             data["max_price"],
             data["tags_must_contain"],
-            data["tags_must_not_contain"],
+            data["tags_must_not_contain"]
         );
         const keep_inventory = data["keep_existing"];
         let inventory = await myshop.shop();

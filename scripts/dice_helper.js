@@ -37,23 +37,31 @@ async function socket_listener(data) {
 export function dice_helper() {
     log(feature_name, "[FFG Dice Helper] dice_helper() registering socket and click handlers");
     game.socket.on("module.ffg-star-wars-enhancements", socket_listener);
-    
+
     // Use document-level event delegation for button clicks (works after page refresh)
     $(document).off("click", ".effg-die-result"); // Remove any existing handlers
     $(document).on("click", ".effg-die-result", async function (event) {
-        log(feature_name, "[FFG Dice Helper] Document-level click on .effg-die-result", { target: event.target, currentTarget: event.currentTarget });
+        log(feature_name, "[FFG Dice Helper] Document-level click on .effg-die-result", {
+            target: event.target,
+            currentTarget: event.currentTarget,
+        });
         event.preventDefault();
         event.stopPropagation();
-        
+
         // Find the message element that contains this button
         let messageElement = $(this).closest(".message");
-        log(feature_name, "[FFG Dice Helper] messageElement from .closest('.message')", { length: messageElement.length, element: messageElement[0] });
-        
+        log(feature_name, "[FFG Dice Helper] messageElement from .closest('.message')", {
+            length: messageElement.length,
+            element: messageElement[0],
+        });
+
         if (messageElement.length === 0) {
-            console.warn("[FFG Dice Helper] No .message ancestor found for button; click may be on detached or wrong DOM.");
+            console.warn(
+                "[FFG Dice Helper] No .message ancestor found for button; click may be on detached or wrong DOM."
+            );
             return;
         }
-        
+
         // Get the message ID from the data attribute or message element
         let messageId = messageElement.data("message-id") || messageElement.attr("data-message-id");
         if (!messageId) {
@@ -63,33 +71,41 @@ export function dice_helper() {
                 messageId = messageIdAttr.replace("chat-message-", "");
             }
         }
-        log(feature_name, "[FFG Dice Helper] messageId", { messageId, messageElementId: messageElement.attr("id"), dataMessageId: messageElement.attr("data-message-id") });
-        
+        log(feature_name, "[FFG Dice Helper] messageId", {
+            messageId,
+            messageElementId: messageElement.attr("id"),
+            dataMessageId: messageElement.attr("data-message-id"),
+        });
+
         if (!messageId) {
             console.warn("[FFG Dice Helper] Could not resolve messageId from message element.");
             return;
         }
-        
+
         // Get the message document
         let msg = game.messages.get(messageId);
         log(feature_name, "[FFG Dice Helper] game.messages.get(messageId)", { messageId, msg: !!msg });
-        
+
         if (!msg) {
             console.warn("[FFG Dice Helper] No message in game.messages for id:", messageId);
             return;
         }
-        
+
         // Create wrapper for dice_helper_clicked (v13: use .id if present)
         let wrapper = {
             message: msg,
-            _id: msg.id ?? msg._id
+            _id: msg.id ?? msg._id,
         };
         log(feature_name, "[FFG Dice Helper] Calling dice_helper_clicked from document handler");
         await dice_helper_clicked(wrapper);
     });
-    
+
     Hooks.on("createChatMessage", (messageData, meta_data, id) => {
-        log(feature_name, "[FFG Dice Helper] createChatMessage fired", { id, hasFlavor: !!messageData?.flavor, hasRolls: !!(messageData?.rolls?.length) });
+        log(feature_name, "[FFG Dice Helper] createChatMessage fired", {
+            id,
+            hasFlavor: !!messageData?.flavor,
+            hasRolls: !!messageData?.rolls?.length,
+        });
         if (game.settings.get("ffg-star-wars-enhancements", "dice-helper")) {
             if (is_roll(messageData) === true) {
                 // as of some v10 version, chat messages can contain >1 roll. let's just read the first
@@ -150,7 +166,9 @@ export function dice_helper() {
                             "!</button>",
                     };
                     log(feature_name, "New message content: " + msg["content"]);
-                    log(feature_name, "[FFG Dice Helper] Sending helper button message via ChatMessage.create", { contentLength: msg.content?.length });
+                    log(feature_name, "[FFG Dice Helper] Sending helper button message via ChatMessage.create", {
+                        contentLength: msg.content?.length,
+                    });
                     ChatMessage.create(msg);
                 }
             } else {
@@ -169,19 +187,24 @@ export function dice_helper() {
         if (game.settings.get("ffg-star-wars-enhancements", "dice-helper")) {
             // Remove any existing handlers to prevent duplicates
             html.off("click", ".effg-die-result");
-            
+
             // this would need to remain in renderchatmessage since we don't have easy access to the HTML later
             html.on("click", ".effg-die-result", async function (event) {
                 // v13: messageData may have id (not _id) or nested message._id
                 const resolvedId = messageData?.id ?? messageData?._id ?? messageData?.message?._id;
-                log(feature_name, "[FFG Dice Helper] renderChatMessage handler: click on .effg-die-result", { messageDataId: messageData?.id, messageData_id: messageData?._id, message_message_id: messageData?.message?._id, resolvedId });
+                log(feature_name, "[FFG Dice Helper] renderChatMessage handler: click on .effg-die-result", {
+                    messageDataId: messageData?.id,
+                    messageData_id: messageData?._id,
+                    message_message_id: messageData?.message?._id,
+                    resolvedId,
+                });
                 event.preventDefault();
                 event.stopPropagation();
-                
+
                 // messageData is the ChatMessage document; wrap with normalized id for v13
                 let wrapper = {
                     message: messageData,
-                    _id: resolvedId
+                    _id: resolvedId,
                 };
                 log(feature_name, "[FFG Dice Helper] Calling dice_helper_clicked from renderChatMessage handler");
                 await dice_helper_clicked(wrapper);
@@ -217,7 +240,10 @@ async function dice_helper_clicked(object) {
      *
      * @param {object} ChatMessage object passed in by the hook we're listened to
      */
-    log(feature_name, "[FFG Dice Helper] dice_helper_clicked called", { hasObject: !!object, objectKeys: object ? Object.keys(object) : [] });
+    log(feature_name, "[FFG Dice Helper] dice_helper_clicked called", {
+        hasObject: !!object,
+        objectKeys: object ? Object.keys(object) : [],
+    });
     log(feature_name, "Detected button click; converting to results");
 
     if (!game.user.isGM) {
@@ -228,10 +254,10 @@ async function dice_helper_clicked(object) {
         });
         return;
     }
-    
+
     // Try to determine the correct content path (v13: nested message.message.content)
     let content = null;
-    
+
     if (object?.message?.message?.content) {
         content = object.message.message.content;
     } else if (object?.message?.content) {
@@ -248,13 +274,16 @@ async function dice_helper_clicked(object) {
             content = objData.content;
         }
     }
-    log(feature_name, "[FFG Dice Helper] dice_helper_clicked content resolution", { hasContent: !!content, contentLength: content?.length });
-    
+    log(feature_name, "[FFG Dice Helper] dice_helper_clicked content resolution", {
+        hasContent: !!content,
+        contentLength: content?.length,
+    });
+
     if (!content) {
         console.warn("[FFG Dice Helper] dice_helper_clicked: no content found on object", object);
         return;
     }
-    
+
     var data = determine_data(content);
     log(feature_name, JSON.stringify(data));
 
@@ -265,8 +294,9 @@ async function dice_helper_clicked(object) {
     // v13: document id can be .id or ._id; wrapper may have message.message._id
     let msg = null;
     let messageId = null;
-    
-    messageId = object?.message?.id ?? object?.message?._id ?? object?.message?.message?._id ?? object?._id ?? object?.id;
+
+    messageId =
+        object?.message?.id ?? object?.message?._id ?? object?.message?.message?._id ?? object?._id ?? object?.id;
     if (messageId) {
         msg = game.messages.get(messageId);
     }
@@ -275,20 +305,18 @@ async function dice_helper_clicked(object) {
         return;
     }
     log(feature_name, "[FFG Dice Helper] dice_helper_clicked message lookup", { messageId, foundMsg: !!msg });
-    
+
     if (!msg) {
         console.warn("[FFG Dice Helper] dice_helper_clicked: game.messages.get returned null for", messageId);
         return;
     }
-    
+
     let context = {
         suggestions: suggestions,
         skill: skill,
     };
-    let newContent = (await getTemplate("modules/ffg-star-wars-enhancements/templates/dice_helper.html"))(
-        context
-    );
-    
+    let newContent = (await getTemplate("modules/ffg-star-wars-enhancements/templates/dice_helper.html"))(context);
+
     // Update only the content field
     await msg.update({ content: newContent });
     log(feature_name, "Updated the message");
@@ -358,18 +386,18 @@ function is_supported_skill(skill, data) {
      */
     log(feature_name, "Checking if " + skill + " has any helpers");
     let result = skill in data;
-    
+
     // Try case-insensitive check as fallback
     if (!result && data) {
         const lowerSkill = skill.toLowerCase();
-        const matchingKey = Object.keys(data).find(key => key.toLowerCase() === lowerSkill);
+        const matchingKey = Object.keys(data).find((key) => key.toLowerCase() === lowerSkill);
         if (matchingKey) {
             // Update the data to use the correct key
             data[skill] = data[matchingKey];
             result = true;
         }
     }
-    
+
     return result;
 }
 
