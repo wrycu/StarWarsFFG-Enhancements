@@ -71,12 +71,17 @@ test.beforeEach(async ({ page }) => {
 });
 
 /**
- * Close any menu left open, as a user would. Left to teardown, which closes it and Configure
+ * Close any menu left open, as a user would, and any file browser opened from one. Left to teardown, which closes it and Configure
  * Settings together, Foundry refreshes Configure Settings as it is taken down, and throws.
  */
 test.afterEach(async ({ page }) => {
+    // a file browser opened from a menu sits on top of it
+    const browser = page.locator("#file-picker");
+    if (await browser.count()) await browser.locator('header [data-action="close"]').click();
+    await expect(browser).toHaveCount(0);
+    // the last opened is on top
     const menus = page.locator(".window-app").filter({ has: page.locator(".window-title", { hasText: "settings" }) });
-    for (const menu of await menus.all()) await close(menu);
+    for (const menu of (await menus.all()).reverse()) await close(menu);
 });
 
 /** Close a window from its header. Foundry ignores the header's buttons for half a second after it opens. */
@@ -144,9 +149,32 @@ test("Reset shows the defaults, and changes nothing until saved", async ({ page,
     expect(await setting(page, "opening-crawl-intro-crawl-speed")).toBe(2.5);
 });
 
-test("a file's Browse button opens a browser for that kind of file", async ({ page }) => {
-    const menu = await openMenu(page, CRAWL);
-    await menu.locator(`button.file-picker[data-target="${MODULE_ID}.opening-crawl-music"]`).click();
+/** A setting of each kind of file, and the browser its Browse button should open. */
+const FILES = [
+    { menu: CRAWL, key: "opening-crawl-music", browser: "Audio Browser" },
+    { menu: CRAWL, key: "opening-crawl-logo", browser: "Image Browser" },
+    { menu: TITLE_CARDS, key: "title-cards-logo", browser: "Image Browser" },
+    { menu: ATTACK, key: "attack-animation-brawl-animation", browser: "Video Browser" },
+    { menu: TALENT, key: "talent-checker-status", browser: "Image Browser" },
+];
 
-    await expect(page.locator("#file-picker .window-title")).toHaveText("Audio Browser");
+for (const file of FILES) {
+    test(`${file.key}'s Browse button opens the ${file.browser}`, async ({ page }) => {
+        const menu = await openMenu(page, file.menu);
+        await menu.locator(`button.file-picker[data-target="${MODULE_ID}.${file.key}"]`).click();
+
+        await expect(page.locator("#file-picker .window-title")).toHaveText(file.browser);
+    });
+}
+
+test("two menus open side by side, each in a window of its own", async ({ page }) => {
+    const crawl = await openMenu(page, CRAWL);
+    // the first menu leaves Configure Settings within reach, to open the second from
+    const cards = await openMenu(page, TITLE_CARDS);
+
+    await expect(crawl).toBeVisible();
+    await expect(field(crawl, "opening-crawl-music")).toHaveCount(1);
+    await expect(field(cards, "title-cards-music")).toHaveCount(1);
+    const crawlId = await crawl.getAttribute("id");
+    expect(await cards.getAttribute("id")).not.toBe(crawlId);
 });

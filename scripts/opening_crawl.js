@@ -40,7 +40,7 @@ export function init() {
         scope: "world",
         config: false,
         type: String,
-        filePicker: "folder",
+        filePicker: "image",
         default: "",
     });
     game.settings.register("ffg-star-wars-enhancements", "opening-crawl-music-delay", {
@@ -203,20 +203,18 @@ class OpeningCrawlApplication extends HandlebarsApplicationMixin(ApplicationV2) 
      * Configure a "full" screen with minimal controls that will display the
      * Opening Crawl.
      */
-    static get DEFAULT_OPTIONS() {
-        return foundry.utils.mergeObject(super.DEFAULT_OPTIONS, {
-            id: "ffg-star-wars-enhancements-opening-crawl",
-            window: {
-                title: game.i18n.localize("ffg-star-wars-enhancements.opening-crawl.title"),
-                minimizable: false,
-                resizable: true,
-            },
-            position: {
-                width: 4096,
-                height: 2160,
-            },
-        });
-    }
+    static DEFAULT_OPTIONS = {
+        id: "ffg-star-wars-enhancements-opening-crawl",
+        window: {
+            title: "ffg-star-wars-enhancements.opening-crawl.title",
+            minimizable: false,
+            resizable: true,
+        },
+        position: {
+            width: 4096,
+            height: 2160,
+        },
+    };
 
     /**
      * Define the template parts for Handlebars rendering.
@@ -423,14 +421,13 @@ export function select_opening_crawl() {
 }
 
 class OpeningCrawlSelectApplication extends HandlebarsApplicationMixin(ApplicationV2) {
-    static get DEFAULT_OPTIONS() {
-        return foundry.utils.mergeObject(super.DEFAULT_OPTIONS, {
-            id: "ffg-star-wars-enhancements-opening-crawl-select",
-            window: {
-                title: game.i18n.localize("ffg-star-wars-enhancements.controls.opening-crawl.title"),
-            },
-        });
-    }
+    // Foundry adds the options of the classes this one extends, and translates the title
+    static DEFAULT_OPTIONS = {
+        id: "ffg-star-wars-enhancements-opening-crawl-select",
+        window: {
+            title: "ffg-star-wars-enhancements.controls.opening-crawl.title",
+        },
+    };
 
     static PARTS = {
         content: { template: "modules/ffg-star-wars-enhancements/templates/opening_crawl_select.html" },
@@ -576,8 +573,9 @@ class opening_crawl_UISettings extends FormApplication {
     /** @override */
     static get defaultOptions() {
         return foundry.utils.mergeObject(super.defaultOptions, {
-            id: "data-importer",
+            id: "ffg-star-wars-enhancements-opening-crawl-settings",
             classes: ["starwarsffg", "data-import"],
+            width: 600,
             title: `${game.i18n.localize("ffg-star-wars-enhancements.opening-crawl.ui.name")}`,
             template: "modules/ffg-star-wars-enhancements/templates/settings.html",
         });

@@ -55,6 +55,8 @@ export class ModuleWorld extends World {
     private windowsBefore: string[] = [];
     /** Modules a test turned on or off, and whether each was on before. */
     private modules: [id: string, active: boolean][] = [];
+    /** Module settings written without waiting, and what each was before. */
+    private quietSettings: [key: string, value: unknown][] = [];
 
     constructor(page: Page) {
         super(page);
@@ -91,9 +93,24 @@ export class ModuleWorld extends World {
         );
     }
 
-    /** Change one of the module's settings for the length of the test. Teardown puts it back. */
+    /**
+     * Change one of the module's settings for the length of the test. Teardown puts it back.
+     *
+     * The system's `setSetting` waits two seconds after each write, and again on restoring it, in
+     * case the write reloaded the page. Only a setting with an `onChange` or `requiresReload` can,
+     * so the rest are written and put back without the wait.
+     */
     async setModuleSetting(key: string, value: unknown): Promise<void> {
-        await this.setSetting(key, value, MODULE_ID);
+        if (await this.mayReload(key)) return this.setSetting(key, value, MODULE_ID);
+        const before = await api.setSetting(this.page, key, value, MODULE_ID);
+        this.quietSettings.push([key, before]);
+    }
+
+    private async mayReload(key: string): Promise<boolean> {
+        return this.page.evaluate((id) => {
+            const config = game.settings.settings.get(id);
+            return !config || Boolean(config.onChange || config.requiresReload);
+        }, `${MODULE_ID}.${key}`);
     }
 
     /** Is another module installed in this Foundry - enabled or not? */
@@ -155,11 +172,18 @@ export class ModuleWorld extends World {
             }
         }, opened);
 
-        await super.teardown();
-
-        // last, as each costs a reload
-        for (const [id, active] of this.modules.reverse()) await this.applyModuleActive(id, active);
-        this.modules = [];
+        try {
+            for (const [key, value] of this.quietSettings.reverse()) {
+                await api.setSetting(this.page, key, value, MODULE_ID);
+            }
+            this.quietSettings = [];
+            await super.teardown();
+        } finally {
+            // last, as each costs a reload - and even if the cleanup above failed, so a module the
+            // test turned on is not left on for every test after it
+            for (const [id, active] of this.modules.reverse()) await this.applyModuleActive(id, active);
+            this.modules = [];
+        }
 
         if (!this.before) return;
         await this.page.evaluate(async (before) => {

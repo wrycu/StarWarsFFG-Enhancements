@@ -501,8 +501,9 @@ class attack_animation_UISettings extends FormApplication {
     /** @override */
     static get defaultOptions() {
         return foundry.utils.mergeObject(super.defaultOptions, {
-            id: "data-importer",
+            id: "ffg-star-wars-enhancements-attack-animation-settings",
             classes: ["starwarsffg", "data-import"],
+            width: 600,
             title: `${game.i18n.localize("ffg-star-wars-enhancements.attack-animation.ui.name")}`,
             template: "modules/ffg-star-wars-enhancements/templates/settings.html",
         });

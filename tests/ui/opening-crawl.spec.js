@@ -64,8 +64,8 @@ test("refuses a journal with no episode heading", async ({ page }) => {
     await expect(page.locator("#ffg-star-wars-enhancements-opening-crawl")).toHaveCount(0);
 });
 
-test("closes itself once the intro has played", async ({ page, world }) => {
-    // the whole intro cut to a second, so the wait for the close is short
+/** Cut the whole intro to a second, and give the crawl a journal to play. */
+async function shortCrawl(page, world) {
     const timings = ["text-delay", "text-duration", "crawl-delay", "crawl-duration", "crawl-duration-adjust"];
     for (const timing of [...timings, "pan-delay", "pan-duration"]) {
         await world.setModuleSetting(`opening-crawl-intro-${timing}`, 0);
@@ -79,6 +79,10 @@ test("closes itself once the intro has played", async ({ page, world }) => {
         const content = "<h1>Episode X</h1><h2>Title</h2><p>Body</p>";
         await JournalEntry.create({ name: "Short", folder: folder.id, pages: [{ name: "Crawl", text: { content } }] });
     }, MODULE_ID);
+}
+
+test("closes itself once the intro has played", async ({ page, world }) => {
+    await shortCrawl(page, world);
 
     await openPicker(page);
     const picker = page.locator("#ffg-star-wars-enhancements-opening-crawl-select");
@@ -87,4 +91,24 @@ test("closes itself once the intro has played", async ({ page, world }) => {
     const crawl = page.locator("#ffg-star-wars-enhancements-opening-crawl");
     await expect(crawl).toBeVisible();
     await expect(crawl).toHaveCount(0, { timeout: 15_000 });
+});
+
+test("the crawl fills the screen, and the launcher keeps its own size after it", async ({ page, world }) => {
+    await shortCrawl(page, world);
+    const screen = page.viewportSize();
+    await openPicker(page);
+    const picker = page.locator("#ffg-star-wars-enhancements-opening-crawl-select");
+    await expect(picker.locator(".window-title")).toHaveText("Opening crawl");
+    const before = await picker.boundingBox();
+    await picker.locator('button[type="submit"]:not(.create)').click();
+
+    const crawl = page.locator("#ffg-star-wars-enhancements-opening-crawl");
+    await expect(crawl).toBeVisible();
+    expect((await crawl.boundingBox()).width).toBe(screen.width);
+    await expect(crawl).toHaveCount(0, { timeout: 15_000 });
+
+    await openPicker(page);
+    await expect(picker).toBeVisible();
+    expect((await picker.boundingBox()).width).toBe(before.width);
+    expect(before.width).toBeLessThan(screen.width / 2);
 });
