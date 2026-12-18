@@ -15,9 +15,19 @@
 - Attack Animations
   - FIX: Animations now randomly select from min-max range instead of always using the max
   - FIX: Animations now play the specified count instead of 1 fewer
+  - FIX: The "configure by item" and "configure by name" dialogs work again in Foundry v13
+  - FIX: Saving the attack animation settings no longer overwrites the by-name entries with "[object Object]"
 - Hologram
   - FIX: Toggle is now done based on the state of each token, not the selected one
   - FIX: Toggling now leaves filters applied outside the module intact
+- Special Ammo
+  - FIX: A round is spent once per roll, rather than whenever the chat message is drawn
+  - FIX: The chat card shows the ammo as it was at the time of the roll
+  - FIX: Deleting a weapon's selected ammo, or using its last magazine, clears the selection
+  - FIX: The ammo section no longer sometimes appears twice on a weapon sheet
+- Stimpack sync / Minion size sync / Talent checker
+  - FIX: Status icons and counts are applied correctly
+  - FIX: An unlinked token's stimpack or minion count no longer shows on other tokens of the same actor
 
 `3.0.0` - 2026-03-28
 - Improvement: [Talent Reminders!](https://github.com/wrycu/StarWarsFFG-Enhancements/pull/232)
