@@ -661,6 +661,8 @@ class opening_crawl_UISettings extends FormApplication {
                     input.checked = v.default;
                 } else if (input) {
                     input.value = v.default;
+                    // so Foundry updates the number shown beside a slider
+                    input.dispatchEvent(new Event("change", { bubbles: true }));
                 }
             }
         }

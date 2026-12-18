@@ -522,6 +522,8 @@ class attack_animation_UISettings extends FormApplication {
         for (let setting of gs.settings.values()) {
             // Exclude settings the user cannot change
             if (!setting.key.includes("attack-animation-") || (!canConfigure && setting.scope !== "client")) continue;
+            // the by-name entries have their own dialog: as a text box here, saving would turn them into text
+            if (setting.type === Array) continue;
 
             // Update setting data
             const s = foundry.utils.duplicate(setting);

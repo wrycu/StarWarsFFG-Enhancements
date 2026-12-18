@@ -27,15 +27,7 @@
         ".github/foundry-world/**"
     ],
 
-    "ignored": [
-        "lang/**",
-        "**/*.md",
-        "artwork/**",
-        "audio/**",
-        "fonts/**",
-        "icons/**",
-        "packs/**"
-    ],
+    "ignored": ["lang/**", "**/*.md", "artwork/**", "audio/**", "fonts/**", "icons/**", "packs/**"],
 
     "rules": {
         "scripts/datapads.js": ["tests/ui/datapads.spec.js"],
@@ -43,7 +35,7 @@
         "scripts/dice_helper.js": ["tests/ui/dice-helper.spec.js"],
         "templates/dice_helper.html": ["tests/ui/dice-helper.spec.js"],
         "content/dice_helper*.json": ["tests/ui/dice-helper.spec.js"],
-        "scripts/opening_crawl.js": ["tests/ui/opening-crawl.spec.js"],
+        "scripts/opening_crawl.js": ["tests/ui/opening-crawl.spec.js", "tests/ui/settings-menus.spec.js"],
         "templates/opening_crawl*.html": ["tests/ui/opening-crawl.spec.js"],
         "scripts/specialAmmo/**": ["tests/ui/special-ammo.spec.js"],
         "templates/specialAmmo/**": ["tests/ui/special-ammo.spec.js"],
@@ -53,18 +45,23 @@
         ],
         "scripts/talentsAutomation/talent_bulk_update.js": ["tests/ui/talent-bulk-update.spec.js"],
         "templates/talentsAutomation/**": ["tests/ui/talent-bulk-update.spec.js"],
-        "scripts/talent_checker.js": ["tests/ui/token-status.spec.js"],
+        "scripts/talent_checker.js": ["tests/ui/token-status.spec.js", "tests/ui/settings-menus.spec.js"],
         "scripts/minionsize_sync.js": ["tests/ui/token-status.spec.js"],
         "scripts/stim_sync.js": ["tests/ui/token-status.spec.js"],
         "scripts/strain_reminder.js": ["tests/ui/token-status.spec.js"],
-        "scripts/title_cards.js": ["tests/ui/title-cards.spec.js"],
+        "scripts/title_cards.js": ["tests/ui/title-cards.spec.js", "tests/ui/settings-menus.spec.js"],
         "templates/title_cards.html": ["tests/ui/title-cards.spec.js"],
         "scripts/hyperspace.js": ["tests/ui/hyperspace.spec.js"],
         "templates/hyperspace_select.html": ["tests/ui/hyperspace.spec.js"],
         "scripts/shop.js": ["tests/ui/shop.spec.js"],
         "scripts/shop_sheet.js": ["tests/ui/shop.spec.js"],
         "templates/shop/**": ["tests/ui/shop.spec.js"],
-        "scripts/animation.js": ["tests/ui/attack-animations.spec.js", "tests/ui/dice-helper.spec.js"],
+        "scripts/animation.js": [
+            "tests/ui/attack-animations.spec.js",
+            "tests/ui/dice-helper.spec.js",
+            "tests/ui/settings-menus.spec.js"
+        ],
+        "templates/settings.html": ["tests/ui/settings-menus.spec.js"],
         "templates/configure_attack_animations.html": ["tests/ui/attack-animations.spec.js"],
         "templates/configure_custom_attack_animations.html": ["tests/ui/attack-animations.spec.js"],
         "scripts/hologram.js": ["tests/ui/hologram.spec.js"]
