@@ -8,12 +8,14 @@ on:
         # run at all - the draft check below would skip it and nothing would fire when it was ready.
         types: [opened, synchronize, reopened, ready_for_review]
     push:
-        branches: [main]
+        # TEMPORARY: tests/system-harness until this workflow is on main - a pull request runs main's
+        # copy of a `pull_request_target` workflow, so this one cannot run from its own pull request
+        branches: [main, tests/system-harness]
     workflow_dispatch:
 
 permissions:
     contents: read
-    # to pull the Foundry image, which is private to the StarWarsFoundryVTT organization
+    # to pull the Foundry image, which is private to wrycu
     packages: read
 
 concurrency:
@@ -21,8 +23,9 @@ concurrency:
     cancel-in-progress: true
 
 env:
-    # Built and pushed by hand in the StarWarsFoundryVTT organization, one tag per Foundry version
-    FOUNDRY_IMAGE: ghcr.io/starwarsfoundryvtt/foundry-ci:13.351@sha256:0a4d43a805c16eaba2df6ecce32ef4ad0fd4ee3657d99c6f3d2fd508e80227eb
+    # A private copy of the StarWarsFoundryVTT organization's image, one tag per Foundry version: an
+    # organization's package can only grant access to the organization's own repositories
+    FOUNDRY_IMAGE: ghcr.io/wrycu/foundry-ci:13.351@sha256:8fe6be699fd744bb9aa65121d110ace345f18578c593c86ed64fda49bad4dae9
     # Pinned so a dependency's release cannot turn a green PR red. Bump deliberately.
     SYSTEM_ZIP: https://github.com/StarWarsFoundryVTT/StarWarsFFG/releases/download/v2.0.4/system.zip
     FXMASTER_ZIP: https://github.com/gambit07/fxmaster/releases/download/v7.4.2/module.zip
