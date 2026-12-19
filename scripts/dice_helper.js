@@ -28,7 +28,8 @@ Socket data handler which transfers items to the purchaser
  */
 async function socket_listener(data) {
     if (data.type === "dice") {
-        if (game.user.isGM) {
+        // every GM client gets the packet; only the active GM acts on it
+        if (game.user.isActiveGM) {
             dice_helper_clicked(data.object);
         }
     }
@@ -214,7 +215,8 @@ export function dice_helper() {
 }
 
 function is_roll(message_data) {
-    if (game.user.isGM && message_data["rolls"].length > 0) {
+    // every GM client sees the hook fire; only the active GM posts the helper, or each GM would post one
+    if (game.user.isActiveGM && message_data["rolls"].length > 0) {
         if (message_data["flavor"] === undefined) {
             return false;
         }
