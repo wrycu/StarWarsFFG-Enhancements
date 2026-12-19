@@ -11,8 +11,9 @@ const PICKER = "#ffg-star-wars-enhancements-hyperspace-select";
 const ENTER = "Hyperspace (Enter)";
 const EXIT = "Hyperspace (Exit)";
 
-/** Each video plays for about seven seconds. */
-test.setTimeout(90_000);
+// Each video plays for about seven seconds.
+// Three times the usual time, so it scales with CI's longer timeout.
+test.beforeEach(() => test.slow());
 
 /**
  * The jump scenes, imported from the module's compendium when the world has none - the picker

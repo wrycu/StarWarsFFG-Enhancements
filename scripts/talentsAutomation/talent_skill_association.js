@@ -3,39 +3,28 @@ import { log_msg as log } from "../util.js";
 let feature_name = "talent_skill_association";
 
 /**
+ * Get skills (from an actor, if it exists, since custom skills are a thing)
+ */
+function world_skills() {
+    const actor = game.actors?.find((actor) => Object.keys(actor.system?.skills ?? {}).length > 0);
+    if (actor) {
+        return actor.system.skills;
+    }
+    const theme = game.settings.get("starwarsffg", "skilltheme") || "starwars";
+    const list = CONFIG.FFG?.alternateskilllists?.find((entry) => entry.id === theme);
+    if (!list) {
+        log(feature_name, "No skill list for the theme " + theme);
+    }
+    return list?.skills ?? null;
+}
+
+/**
  * Get the list of skills available in the current game system.
  * Reads from the actor's skill data at runtime rather than importing the static default list,
  * since GMs can customize skills.
  */
 export function get_skill_options() {
-    // Try to get skills from an existing actor to capture any custom skills
-    let skills = null;
-    const actors = game.actors?.contents;
-    if (actors && actors.length > 0) {
-        for (const actor of actors) {
-            if (actor.system?.skills && Object.keys(actor.system.skills).length > 0) {
-                skills = actor.system.skills;
-                break;
-            }
-        }
-    }
-
-    // Fallback: use the system's default skill list
-    if (!skills) {
-        const theme = game.settings.get("starwarsffg", "skilltheme") || "starwars";
-        try {
-            const defaultSkillList = game.ffg?.config?.defined_skill_list;
-            if (defaultSkillList) {
-                const themeEntry = defaultSkillList.find((entry) => entry.id === theme);
-                if (themeEntry) {
-                    skills = themeEntry.skills;
-                }
-            }
-        } catch (e) {
-            log(feature_name, "Could not load default skill list: " + e);
-        }
-    }
-
+    const skills = world_skills();
     if (!skills) {
         return [];
     }
@@ -55,17 +44,7 @@ export function get_skill_options() {
  * Returns an object mapping group name to an array of skill name strings.
  */
 export function get_skill_groups() {
-    let skills = null;
-    const actors = game.actors?.contents;
-    if (actors && actors.length > 0) {
-        for (const actor of actors) {
-            if (actor.system?.skills && Object.keys(actor.system.skills).length > 0) {
-                skills = actor.system.skills;
-                break;
-            }
-        }
-    }
-
+    const skills = world_skills();
     if (!skills) {
         return {};
     }

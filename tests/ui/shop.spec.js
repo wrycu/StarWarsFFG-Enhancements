@@ -15,8 +15,9 @@ const CREATOR = "#ffg-star-wars-enhancements-shop-generator-create";
 const GENERATOR = "#ffg-star-wars-enhancements-shop-generator-setup";
 const SHOP_TYPES = ["general", "armor", "gear", "weapon"];
 
-/** Every item found is a roll, and a fetch from the compendium. */
-test.setTimeout(90_000);
+// Every item found is a roll, and a fetch from the compendium.
+// Three times the usual time, so it scales with CI's longer timeout.
+test.beforeEach(() => test.slow());
 
 let pack;
 let names = 0;
