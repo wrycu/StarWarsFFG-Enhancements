@@ -8,9 +8,7 @@ on:
         # run at all - the draft check below would skip it and nothing would fire when it was ready.
         types: [opened, synchronize, reopened, ready_for_review]
     push:
-        # TEMPORARY: tests/system-harness until this workflow is on main - a pull request runs main's
-        # copy of a `pull_request_target` workflow, so this one cannot run from its own pull request
-        branches: [main, tests/system-harness]
+        branches: [main]
     workflow_dispatch:
 
 permissions:
@@ -70,11 +68,11 @@ jobs:
         needs: gate
         runs-on: ubuntu-latest
         environment: ${{ needs.gate.outputs.environment }}
-        # TEMPORARY: generous until a full run has been timed on the runner
-        timeout-minutes: 90
+        # A full run takes about 47 minutes on the runner
+        timeout-minutes: 60
 
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v5
               with:
                   # `pull_request_target` checks out the base branch by default, which would test nothing
                   ref: ${{ needs.gate.outputs.ref }}
@@ -106,9 +104,9 @@ jobs:
                   fi
                   echo "harness and system both at $system"
 
-            - uses: actions/setup-node@v4
+            - uses: actions/setup-node@v5
               with:
-                  node-version: 20
+                  node-version: 22
                   # Under `pull_request_target` the cache scope is the base branch, so a pull request
                   # writing to it would be handing entries to main and to every other pull request.
                   cache: ${{ github.event_name == 'push' && 'npm' || '' }}
@@ -236,7 +234,7 @@ jobs:
               run: npx playwright test $ARGS
 
             # Carries the HTML report, and with it the trace and video of anything that failed twice.
-            - uses: actions/upload-artifact@v4
+            - uses: actions/upload-artifact@v6
               if: always()
               with:
                   name: playwright-report
