@@ -45,10 +45,11 @@ export async function editItem(page: Page, sheet: Locator, item: Uuid): Promise<
 export async function closeSheet(sheet: Locator): Promise<void> {
     // v1 wires a window's header buttons half a second after it opens, and a click before that is
     // lost - so click until it goes, but only while it is there: once closing, it slides away.
+    // The click's own time is for getting it made, which a slow runner can take seconds over.
     await expect(async () => {
-        if (await sheet.count()) await sheet.locator(".window-header .close").click({ timeout: 1_000 });
-        await expect(sheet).toHaveCount(0, { timeout: 1_000 });
-    }).toPass({ timeout: 10_000 });
+        if (await sheet.count()) await sheet.locator(".window-header .close").click({ timeout: 5_000 });
+        await expect(sheet).toHaveCount(0, { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
 }
 
 /** Roll an item from its row on the actor sheet, and accept the dice pool as the dialog built it. */

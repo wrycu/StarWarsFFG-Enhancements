@@ -188,14 +188,17 @@ test.describe("presets", () => {
 
         const dialog = await openBulkUpdate(page, world);
         await pickTarget(dialog, `Actor: ${ctx.actorName}`);
+        const saved = notification(page, "Preset 'crew' saved successfully.");
         await savePreset(page, dialog, "crew");
-        await expect(notification(page, "Preset 'crew' saved successfully.")).toBeVisible();
+        await expect(saved).toBeVisible();
+        // gone before saving again, so the notice after the overwrite is a new one
+        await expect(saved).toHaveCount(0, { timeout: 30_000 });
 
         await savePreset(page, dialog, "crew");
         const confirm = page.locator(".dialog", { hasText: "Preset named 'crew' is already present. Overwrite?" });
         await confirm.getByRole("button", { name: "Yes" }).click();
 
-        await expect(notification(page, "Preset 'crew' saved successfully.")).toHaveCount(2);
+        await expect(saved).toBeVisible();
         expect(await presetCount(page)).toBe(1);
     });
 });
