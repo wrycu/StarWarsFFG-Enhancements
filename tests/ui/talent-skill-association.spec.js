@@ -1,5 +1,5 @@
 import { test, expect } from "../support/fixtures";
-import { readModuleFlag, setModuleFlag } from "../support/flags";
+import { idOf, readModuleFlag, setModuleFlag } from "../support/flags";
 import { editItem, openActorSheet, rollSkill } from "../support/pages/sheets";
 
 /**
@@ -107,6 +107,67 @@ test.describe("on a roll's chat card", () => {
         await rollSkill(page, sheet, "Brawl");
 
         await expect(rollCard(page, "Brawl").locator(".effg-talent-pill")).toHaveText(["Tree Brawler"]);
+    });
+
+    test("a talent dropped into a tree brings the skills set on it", async ({ page, world }) => {
+        const ctx = await world.build({
+            actor: "character",
+            item: "specialization",
+            label: "talents",
+            talents: [{ name: "Placeholder", attributes: [] }],
+        });
+        const talent = await world.dropTalent(ctx, "talent0", { name: "dropped-brawler" });
+        await setModuleFlag(page, talent, FLAG, ["Brawl"]);
+        const name = await page.evaluate(async (uuid) => (await fromUuid(uuid)).name, talent);
+
+        const sheet = await openActorSheet(page, ctx.actor, "characteristics");
+        await rollSkill(page, sheet, "Brawl");
+
+        await expect(rollCard(page, "Brawl").locator(".effg-talent-pill")).toHaveText([name]);
+    });
+
+    test("a tree talent linked to a compendium talent, as the importer links it, uses its skills", async ({
+        page,
+        world,
+    }) => {
+        const ctx = await world.build({
+            actor: "character",
+            item: "specialization",
+            label: "talents",
+            talents: [{ name: "Pack Brawler", attributes: [] }],
+        });
+        const talent = await world.item({ item: "talent", origin: "compendium", label: "pack-brawler" });
+        await setModuleFlag(page, talent, FLAG, ["Brawl"]);
+        // the Oggdude importer records the talent's id but not the pack it is in
+        await page.evaluate(
+            async ({ spec, itemId }) => (await fromUuid(spec)).update({ "system.talents.talent0.itemId": itemId }),
+            { spec: ctx.item, itemId: idOf(talent) }
+        );
+
+        const sheet = await openActorSheet(page, ctx.actor, "characteristics");
+        await rollSkill(page, sheet, "Brawl");
+
+        await expect(rollCard(page, "Brawl").locator(".effg-talent-pill")).toHaveText(["Pack Brawler"]);
+    });
+
+    test("a tree talent with no link uses the skills of the world talent it is named after", async ({
+        page,
+        world,
+    }) => {
+        const talent = await world.item({ item: "talent", label: "namesake-brawler" });
+        await setModuleFlag(page, talent, FLAG, ["Brawl"]);
+        const name = await page.evaluate(async (uuid) => (await fromUuid(uuid)).name, talent);
+        const ctx = await world.build({
+            actor: "character",
+            item: "specialization",
+            label: "talents",
+            talents: [{ name, attributes: [] }],
+        });
+
+        const sheet = await openActorSheet(page, ctx.actor, "characteristics");
+        await rollSkill(page, sheet, "Brawl");
+
+        await expect(rollCard(page, "Brawl").locator(".effg-talent-pill")).toHaveText([name]);
     });
 
     test("switched off, no talents are listed", async ({ page, world }) => {
