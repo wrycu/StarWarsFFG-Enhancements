@@ -2,11 +2,9 @@
 name: Integration tests
 
 on:
-    pull_request_target:
+    # Runs only on PRs from this repo
+    pull_request:
         branches: [main]
-        # `ready_for_review` is not a default type, and without it a PR opened as a draft would never
-        # run at all - the draft check below would skip it and nothing would fire when it was ready.
-        types: [opened, synchronize, reopened, ready_for_review]
     push:
         branches: [main]
     workflow_dispatch:
@@ -35,47 +33,17 @@ env:
     TOKENMAGIC_ZIP: https://github.com/Feu-Secret/Tokenmagic/releases/download/0.7.6.3/tokenmagic.zip
 
 jobs:
-    # Decides whether the test job names an environment, which decides whether it waits for approval.
-    gate:
-        runs-on: ubuntu-latest
-        # A draft from a fork would queue an approval on every push to the branch
-        if: github.event_name != 'pull_request_target' || !github.event.pull_request.draft
-        outputs:
-            environment: ${{ steps.decide.outputs.environment }}
-            ref: ${{ steps.decide.outputs.ref }}
-        steps:
-            - id: decide
-              env:
-                  IS_PR: ${{ github.event_name == 'pull_request_target' }}
-                  # Empty on anything that is not a pull request, hence the IS_PR check first.
-                  HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-              run: |
-                  if [ "$IS_PR" != "true" ]; then
-                    echo "environment=" >> "$GITHUB_OUTPUT"
-                    echo "ref=${{ github.sha }}" >> "$GITHUB_OUTPUT"
-                    exit 0
-                  fi
-
-                  if [ "$HEAD_REPO" = "${{ github.repository }}" ]; then
-                    echo "environment=" >> "$GITHUB_OUTPUT"
-                  else
-                    echo "environment=requires-approval" >> "$GITHUB_OUTPUT"
-                  fi
-
-                  echo "ref=${{ github.event.pull_request.head.sha }}" >> "$GITHUB_OUTPUT"
-
     integration:
-        needs: gate
+        # Secrets are withheld from forks, and without the licence Foundry never starts
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         runs-on: ubuntu-latest
-        environment: ${{ needs.gate.outputs.environment }}
         # A full run takes about 47 minutes on the runner
         timeout-minutes: 60
 
         steps:
             - uses: actions/checkout@v5
               with:
-                  # `pull_request_target` checks out the base branch by default, which would test nothing
-                  ref: ${{ needs.gate.outputs.ref }}
+                  # affected.mjs diffs against the base commit
                   fetch-depth: 0
                   # checkout otherwise leaves a token in .git/config, and .git travels with the tree
                   persist-credentials: false
@@ -107,12 +75,9 @@ jobs:
             - uses: actions/setup-node@v5
               with:
                   node-version: 22
-                  # Under `pull_request_target` the cache scope is the base branch, so a pull request
-                  # writing to it would be handing entries to main and to every other pull request.
-                  cache: ${{ github.event_name == 'push' && 'npm' || '' }}
+                  cache: npm
 
-            # --ignore-scripts: package.json belongs to the pull request, and its lifecycle scripts
-            # would otherwise run on a runner that is about to hold the license.
+            # --ignore-scripts: nothing here needs an install script, and the runner is about to hold the licence
             - run: npm ci --ignore-scripts
             - run: npx playwright install --with-deps chromium
 
