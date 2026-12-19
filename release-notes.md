@@ -32,7 +32,7 @@
     -   FIX: Status icons and counts are applied correctly
     -   FIX: An unlinked token's stimpack or minion count no longer shows on other tokens of the same actor
 -   Talent Helper
-    -   FIX: Talent skill association now works with spec trees ([#239](https://github.com/wrycu/StarWarsFFG-Enhancements/issues/239)) 
+    -   FIX: Talent skill association now works with spec trees ([#239](https://github.com/wrycu/StarWarsFFG-Enhancements/issues/239))
 
 `3.0.0` - 2026-03-28
 
