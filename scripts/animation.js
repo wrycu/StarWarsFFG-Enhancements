@@ -327,10 +327,9 @@ export function attack_animation(...args) {
         if (flag_data === undefined || flag_data === null) {
             log("attack_animation", "Got animation from config");
             // check if the item is a grenade and override the skill if it is
-            const custom_item_animations = game.settings.get(
-                "ffg-star-wars-enhancements",
-                "attack-animation-custom-entries"
-            );
+            const saved_entries = game.settings.get("ffg-star-wars-enhancements", "attack-animation-custom-entries");
+            // older versions could save these as something other than a list (#219): ignore such a value
+            const custom_item_animations = Array.isArray(saved_entries) ? saved_entries : [];
             const matching_custom_setting = custom_item_animations.find(
                 (i) => i && i.name != "" && item_name?.toLowerCase()?.includes(i.name?.toLowerCase())
             );
