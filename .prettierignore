@@ -1,3 +1,6 @@
 *.html
 
 data
+tests/system/
+test-results/
+playwright-report/

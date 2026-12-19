@@ -12,8 +12,13 @@ jobs:
 
         steps:
             - name: Checkout
-              uses: actions/checkout@v3
+              uses: actions/checkout@v5
 
-            - uses: actionsx/prettier@e90ec5455552f0f640781bdd5f5d2415acb52f1a
+            - uses: actions/setup-node@v5
               with:
-                  args: --check .
+                  node-version: 22
+
+            # The repository's own Prettier, from package-lock.json, so CI checks what a local run does.
+            # --ignore-scripts: on a pull request, package.json is the pull request's.
+            - run: npm ci --ignore-scripts
+            - run: npx prettier --check .

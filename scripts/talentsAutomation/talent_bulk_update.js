@@ -202,7 +202,9 @@ class TalentBulkUpdateApp extends FormApplication {
             if (pack.metadata.type === "Item") {
                 sourceOptions.push({
                     value: `compendium:${pack.collection}`,
-                    label: `${game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.source-compendium")}: ${pack.metadata.label}`,
+                    label: `${game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.source-compendium")}: ${
+                        pack.metadata.label
+                    }`,
                 });
             }
         }
@@ -210,7 +212,9 @@ class TalentBulkUpdateApp extends FormApplication {
         for (const actor of game.actors) {
             sourceOptions.push({
                 value: `actor:${actor.id}`,
-                label: `${game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.source-actor")}: ${actor.name}`,
+                label: `${game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.source-actor")}: ${
+                    actor.name
+                }`,
             });
         }
 
@@ -224,7 +228,9 @@ class TalentBulkUpdateApp extends FormApplication {
         // Build template-ready rows with pre-built optionsHtml
         const templateRows = this.rows.map((row, rowIndex) => {
             const skillRows = row.skills.map((skillValue, skillIndex) => {
-                let optionsHtml = `<option value="">${game.i18n.localize("ffg-star-wars-enhancements.talent-skill-association-none")}</option>`;
+                let optionsHtml = `<option value="">${game.i18n.localize(
+                    "ffg-star-wars-enhancements.talent-skill-association-none"
+                )}</option>`;
                 for (const skill of skillOptions) {
                     const selected = skill.value === skillValue ? "selected" : "";
                     optionsHtml += `<option value="${skill.value}" ${selected}>${skill.label}</option>`;
@@ -244,13 +250,15 @@ class TalentBulkUpdateApp extends FormApplication {
 
         // Build skill group presets
         const skillGroups = get_skill_groups();
-        const presets = Object.keys(skillGroups).sort().map(groupName => ({
-            name: groupName,
-            skills: skillGroups[groupName],
-        }));
+        const presets = Object.keys(skillGroups)
+            .sort()
+            .map((groupName) => ({
+                name: groupName,
+                skills: skillGroups[groupName],
+            }));
 
         // Build target preset options for the selector
-        const targetPresetOptions = this.targetPresets.map(p => ({
+        const targetPresetOptions = this.targetPresets.map((p) => ({
             value: p.id,
             label: p.name,
         }));
@@ -411,9 +419,9 @@ class TalentBulkUpdateApp extends FormApplication {
         html.on("change", ".effg-bulk-target-preset-select", (event) => {
             const presetId = event.target.value;
             if (!presetId) return;
-            const preset = this.targetPresets.find(p => p.id === presetId);
+            const preset = this.targetPresets.find((p) => p.id === presetId);
             if (!preset) return;
-            this.selectedSources = preset.targets.map(t => ({ value: t.value, label: t.label }));
+            this.selectedSources = preset.targets.map((t) => ({ value: t.value, label: t.label }));
             if (this.selectedSources.length === 0) {
                 this.selectedSources = [{ value: "", label: "" }];
             }
@@ -432,7 +440,7 @@ class TalentBulkUpdateApp extends FormApplication {
         this._syncFormData(this.element);
 
         // Collect valid sources
-        const validSources = this.selectedSources.filter(s => s.value);
+        const validSources = this.selectedSources.filter((s) => s.value);
         if (validSources.length === 0) {
             ui.notifications.warn(game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.no-source"));
             return;
@@ -441,7 +449,7 @@ class TalentBulkUpdateApp extends FormApplication {
         // Expand rows: each talent name in a row shares the same skills
         const mappings = [];
         for (const row of this.rows) {
-            const skills = [...new Set(row.skills.filter(s => s !== ""))];
+            const skills = [...new Set(row.skills.filter((s) => s !== ""))];
             for (const name of row.talentNames) {
                 if (name.trim()) {
                     mappings.push({ talentName: name.trim(), skills: skills });
@@ -466,8 +474,7 @@ class TalentBulkUpdateApp extends FormApplication {
         }
 
         ui.notifications.info(
-            game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.success")
-                .replace("{count}", updatedCount)
+            game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.success").replace("{count}", updatedCount)
         );
     }
 
@@ -475,14 +482,18 @@ class TalentBulkUpdateApp extends FormApplication {
      * Show a dialog to enter a preset name and save.
      */
     _showSavePresetDialog() {
-        const targets = this.selectedSources.filter(s => s.value).map(s => ({ value: s.value, label: s.label }));
+        const targets = this.selectedSources.filter((s) => s.value).map((s) => ({ value: s.value, label: s.label }));
         const app = this;
 
         const dialogContent = `
             <form>
                 <div class="form-group">
-                    <label>${game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.preset-name-label")}</label>
-                    <input type="text" name="preset-name" placeholder="${game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.preset-name-placeholder")}" />
+                    <label>${game.i18n.localize(
+                        "ffg-star-wars-enhancements.talent-bulk-update.preset-name-label"
+                    )}</label>
+                    <input type="text" name="preset-name" placeholder="${game.i18n.localize(
+                        "ffg-star-wars-enhancements.talent-bulk-update.preset-name-placeholder"
+                    )}" />
                 </div>
             </form>`;
 
@@ -496,14 +507,17 @@ class TalentBulkUpdateApp extends FormApplication {
                     callback: async (html) => {
                         const name = html.find('input[name="preset-name"]').val().trim();
                         if (!name) {
-                            ui.notifications.warn(game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.preset-name-empty"));
+                            ui.notifications.warn(
+                                game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.preset-name-empty")
+                            );
                             return;
                         }
 
                         const doSave = async (existingDoc) => {
                             await _savePreset(name, targets, existingDoc);
                             ui.notifications.info(
-                                game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.preset-saved")
+                                game.i18n
+                                    .localize("ffg-star-wars-enhancements.talent-bulk-update.preset-saved")
                                     .replace("{name}", name)
                             );
                             app.targetPresets = await _loadPresets();
@@ -514,16 +528,22 @@ class TalentBulkUpdateApp extends FormApplication {
                         if (existingDoc) {
                             new Dialog({
                                 title: game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.save-preset"),
-                                content: `<p>${game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.preset-overwrite").replace("{name}", name)}</p>`,
+                                content: `<p>${game.i18n
+                                    .localize("ffg-star-wars-enhancements.talent-bulk-update.preset-overwrite")
+                                    .replace("{name}", name)}</p>`,
                                 buttons: {
                                     yes: {
                                         icon: '<i class="fas fa-check"></i>',
-                                        label: game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.preset-overwrite-yes"),
+                                        label: game.i18n.localize(
+                                            "ffg-star-wars-enhancements.talent-bulk-update.preset-overwrite-yes"
+                                        ),
                                         callback: () => doSave(existingDoc),
                                     },
                                     no: {
                                         icon: '<i class="fas fa-times"></i>',
-                                        label: game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.preset-overwrite-no"),
+                                        label: game.i18n.localize(
+                                            "ffg-star-wars-enhancements.talent-bulk-update.preset-overwrite-no"
+                                        ),
                                     },
                                 },
                                 default: "no",
@@ -574,19 +594,22 @@ class TalentBulkUpdateApp extends FormApplication {
         // Update standalone talent items
         for (const mapping of mappings) {
             const talent = documents.find(
-                doc => doc.type === "talent" && doc.name.toLowerCase() === mapping.talentName.toLowerCase()
+                (doc) => doc.type === "talent" && doc.name.toLowerCase() === mapping.talentName.toLowerCase()
             );
             if (talent) {
                 // Unset first to fully replace the array (avoids index-based merge)
                 await talent.unsetFlag(MODULE_ID, FLAG_ASSOCIATED_SKILL);
                 await talent.setFlag(MODULE_ID, FLAG_ASSOCIATED_SKILL, mapping.skills);
                 count++;
-                log(feature_name, `Updated compendium talent "${talent.name}" with skills: ${mapping.skills.join(", ")}`);
+                log(
+                    feature_name,
+                    `Updated compendium talent "${talent.name}" with skills: ${mapping.skills.join(", ")}`
+                );
             }
         }
 
         // Update talents nested inside specialization items
-        const specializations = documents.filter(doc => doc.type === "specialization");
+        const specializations = documents.filter((doc) => doc.type === "specialization");
         for (const spec of specializations) {
             if (!spec.system?.talents) continue;
 
@@ -601,10 +624,17 @@ class TalentBulkUpdateApp extends FormApplication {
                 for (const mapping of mappings) {
                     if (specTalent.name.toLowerCase() === mapping.talentName.toLowerCase()) {
                         // Override the entire module flags object to avoid index-based array merge
-                        updates[`system.talents.${key}.flags.${MODULE_ID}`] = { [FLAG_ASSOCIATED_SKILL]: mapping.skills };
+                        updates[`system.talents.${key}.flags.${MODULE_ID}`] = {
+                            [FLAG_ASSOCIATED_SKILL]: mapping.skills,
+                        };
                         hasUpdates = true;
                         count++;
-                        log(feature_name, `Updated compendium specialization "${spec.name}" talent "${specTalent.name}" with skills: ${mapping.skills.join(", ")}`);
+                        log(
+                            feature_name,
+                            `Updated compendium specialization "${spec.name}" talent "${
+                                specTalent.name
+                            }" with skills: ${mapping.skills.join(", ")}`
+                        );
                     }
                 }
             }
@@ -626,10 +656,10 @@ class TalentBulkUpdateApp extends FormApplication {
 
         let count = 0;
 
-        const talentItems = actor.items.filter(item => item.type === "talent");
+        const talentItems = actor.items.filter((item) => item.type === "talent");
         for (const mapping of mappings) {
             const matchingTalents = talentItems.filter(
-                t => t.name.toLowerCase() === mapping.talentName.toLowerCase()
+                (t) => t.name.toLowerCase() === mapping.talentName.toLowerCase()
             );
             for (const talent of matchingTalents) {
                 // Unset first to fully replace the array (avoids index-based merge)
@@ -640,7 +670,7 @@ class TalentBulkUpdateApp extends FormApplication {
             }
         }
 
-        const specializations = actor.items.filter(item => item.type === "specialization");
+        const specializations = actor.items.filter((item) => item.type === "specialization");
         for (const spec of specializations) {
             if (!spec.system?.talents) continue;
 
@@ -655,10 +685,17 @@ class TalentBulkUpdateApp extends FormApplication {
                 for (const mapping of mappings) {
                     if (specTalent.name.toLowerCase() === mapping.talentName.toLowerCase()) {
                         // Override the entire module flags object to avoid index-based array merge
-                        updates[`system.talents.${key}.flags.${MODULE_ID}`] = { [FLAG_ASSOCIATED_SKILL]: mapping.skills };
+                        updates[`system.talents.${key}.flags.${MODULE_ID}`] = {
+                            [FLAG_ASSOCIATED_SKILL]: mapping.skills,
+                        };
                         hasUpdates = true;
                         count++;
-                        log(feature_name, `Updated specialization "${spec.name}" talent "${specTalent.name}" with skills: ${mapping.skills.join(", ")}`);
+                        log(
+                            feature_name,
+                            `Updated specialization "${spec.name}" talent "${
+                                specTalent.name
+                            }" with skills: ${mapping.skills.join(", ")}`
+                        );
                     }
                 }
             }
@@ -682,5 +719,8 @@ function _filterSourceList(wrapper, query) {
 }
 
 function _parseNames(text) {
-    return (text || "").split("\n").map(s => s.trim()).filter(s => s.length > 0);
+    return (text || "")
+        .split("\n")
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
 }

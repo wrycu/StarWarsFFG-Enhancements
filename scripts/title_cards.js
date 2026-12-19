@@ -87,7 +87,7 @@ export function init() {
         scope: "world",
         config: false,
         type: String,
-        filePicker: "folder",
+        filePicker: "image",
         default: "",
     });
     game.settings.register("ffg-star-wars-enhancements", "title-cards-text-color", {
@@ -317,7 +317,8 @@ class TitleCardsApplication extends Application {
 
         audio_helper.preload(this.data.music).then(async (sound) => {
             callback();
-            await sleep(game.settings.get("ffg-star-wars-enhancements", "title-cards-music-delay"));
+            // the setting is in seconds
+            await sleep(game.settings.get("ffg-star-wars-enhancements", "title-cards-music-delay") * 1000);
             sound.play({
                 volume: volume,
             });
@@ -361,8 +362,9 @@ class title_cards_UISettings extends FormApplication {
     /** @override */
     static get defaultOptions() {
         return foundry.utils.mergeObject(super.defaultOptions, {
-            id: "data-importer",
+            id: "ffg-star-wars-enhancements-title-cards-settings",
             classes: ["starwarsffg", "data-import"],
+            width: 600,
             title: `${game.i18n.localize("ffg-star-wars-enhancements.title-cards.ui.name")}`,
             template: "modules/ffg-star-wars-enhancements/templates/settings.html",
         });

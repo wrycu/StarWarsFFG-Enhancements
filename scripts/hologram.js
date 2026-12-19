@@ -2,7 +2,7 @@ import { log_msg, log_msg as log } from "./util.js";
 
 let module_name = "hologram";
 
-export function convert_to_hologram() {
+export async function convert_to_hologram() {
     if (!game.modules.get("tokenmagic")?.active) {
         ui.notifications.warn("You must install and enable Token Magic FX to use this feature");
         log_msg(module_name, "Refusing to convert token to hologram because TokenMagic is not loaded");
@@ -15,12 +15,16 @@ export function convert_to_hologram() {
     }
 
     let filter_id = "hologram";
-    let tokens = canvas.activeLayer.placeables.filter((p) => p.controlled === true) || [];
+    // the filters the hologram is made of - and only these come off again, not the token's others
+    let filter_ids = [filter_id, "myGlow", "myLines", "myAdjust"];
 
-    tokens.forEach(function (element) {
+    // each selected token is toggled on its own: some may be holograms already, and others not
+    for (const element of canvas.tokens.controlled) {
         if (TokenMagic.hasFilterId(element, filter_id)) {
             log_msg(module_name, "Removing hologram effect from token");
-            TokenMagic.deleteFiltersOnSelected();
+            for (const id of filter_ids) {
+                await TokenMagic.deleteFilters(element, id);
+            }
         } else {
             log_msg(module_name, "Adding hologram effect from token");
             let params = [
@@ -96,7 +100,7 @@ export function convert_to_hologram() {
                     },
                 },
             ];
-            TokenMagic.addUpdateFiltersOnSelected(params);
+            await TokenMagic.addUpdateFilters(element, params);
         }
-    });
+    }
 }

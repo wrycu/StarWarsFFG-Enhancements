@@ -4,7 +4,6 @@ import { init as attack_animation_init, attack_animation_check, attack_animation
 import { init as opening_crawl_init, ready as opening_crawl_ready } from "./scripts/opening_crawl.js";
 import { init as title_cards_init, ready as title_cards_ready } from "./scripts/title_cards.js";
 import { init as hyperspace_init, ready as hyperspace_ready } from "./scripts/hyperspace.js";
-import { init as rename_init, rename_combatant } from "./scripts/rename.js";
 import {
     init as dice_helper_init,
     dice_helper,
@@ -23,14 +22,11 @@ import { stim_sync } from "./scripts/stim_sync.js";
 import { minionsize_sync } from "./scripts/minionsize_sync.js";
 import { register_controls } from "./scripts/controls_layer.js";
 
-import { init as quench_tests_init } from "./tests/quench.js";
-
 Hooks.once("init", async function () {
     log("base_module", "Initializing");
 
     register_layers();
     settings_init();
-    rename_init();
     attack_animation_init();
     dice_helper_init();
     strain_reminder_init();
@@ -44,7 +40,6 @@ Hooks.once("init", async function () {
     hyperspace_init();
     special_ammo_init();
     special_ammo_hooks();
-    quench_tests_init(); // Will have no effect unless Quench is active
 
     log("base_module", "registering helpers");
     Handlebars.registerHelper("iff_custom", function (a, operator, b, opts) {
@@ -130,9 +125,6 @@ Hooks.on("getSceneControlButtons", (controls) => {
 
 Hooks.on("createCombatant", (combatant) => {
     strain_reminder(combatant);
-});
-Hooks.on("preCreateCombatant", (combatant) => {
-    rename_combatant(combatant);
 });
 
 Hooks.on("updateActor", (...args) => {

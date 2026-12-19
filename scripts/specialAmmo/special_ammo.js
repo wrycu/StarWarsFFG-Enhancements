@@ -3,6 +3,7 @@ import { log_msg as log } from "../util.js";
 const MODULE_ID = "ffg-star-wars-enhancements";
 const FLAG_SPECIAL_AMMO = "special-ammo";
 const FLAG_AMMO_DATA = "ammo-data";
+const FLAG_MESSAGE = "special-ammo";
 
 const SETTING_ENABLE = "special-ammo-enable";
 const SETTING_AUTO_DEPLETE = "special-ammo-auto-deplete";
@@ -43,116 +44,40 @@ export function hooks() {
         }
     });
 
+    // Spend the round once when the message is created, not rendered
+    Hooks.on("createChatMessage", async (message, options, userId) => {
+        if (userId !== game.user.id) return;
+        if (!game.settings.get(MODULE_ID, SETTING_ENABLE)) return;
+
+        const shot = await _spendAmmo(message);
+        if (shot) await message.setFlag(MODULE_ID, FLAG_MESSAGE, shot);
+    });
+
+    // A weapon must not keep picking ammo that is gone
+    Hooks.on("deleteItem", async (item, options, userId) => {
+        if (userId !== game.user.id) return;
+        const actor = item.parent;
+        if (!(actor instanceof Actor)) return;
+
+        for (const weapon of actor.items) {
+            const flagData = weapon.getFlag(MODULE_ID, FLAG_SPECIAL_AMMO);
+            if (flagData?.selectedAmmo !== item.id) continue;
+            await weapon.setFlag(MODULE_ID, FLAG_SPECIAL_AMMO, { ...flagData, selectedAmmo: "" });
+        }
+    });
+
     Hooks.on("renderChatMessage", async (message, html, messageData) => {
         if (!game.settings.get(MODULE_ID, SETTING_ENABLE)) return;
-        if (!message.rolls || message.rolls.length === 0) return;
+        const shot = message.getFlag(MODULE_ID, FLAG_MESSAGE);
+        if (!shot) return;
         // Prevent processing the same message twice
         if (html.find(".special-ammo-chat").length > 0) return;
 
-        const roll = message.rolls[0];
-        if (!roll.data || jQuery.isEmptyObject(roll.data)) return;
-
-        const itemId = roll.data._id;
-        if (!itemId) return;
-
-        // Get actor from speaker
-        const speakerActorId = message.speaker?.actor;
-        if (!speakerActorId) return;
-
-        const speakerTokenId = message.speaker?.token;
-        let actor = speakerTokenId ? game.actors.tokens[speakerTokenId] : null;
-        if (!actor) {
-            actor = game.actors.get(speakerActorId);
-        }
-        if (!actor) return;
-
-        const weapon = actor.items.get(itemId);
-        if (!weapon || weapon.type !== "weapon") return;
-
-        const flagData = weapon.getFlag(MODULE_ID, FLAG_SPECIAL_AMMO);
-        if (!flagData?.hasSpecialAmmo) return;
-
-        const selectedAmmoId = flagData.selectedAmmo;
-        if (!selectedAmmoId) return;
-
-        const ammoItem = actor.items.get(selectedAmmoId);
-        if (!ammoItem) {
-            log("special_ammo", "Selected ammo item no longer exists in inventory");
-            return;
-        }
-
-        const ammoData = ammoItem.getFlag(MODULE_ID, FLAG_AMMO_DATA);
-        if (!ammoData || !ammoData.canBeUsedAsAmmo) return;
-
-        const rawDescription = ammoItem.system?.description || "";
-        const description = rawDescription
-            ? await TextEditor.enrichHTML(rawDescription)
-            : "";
-        let newCurrent;
-        let outOfAmmo = false;
-
-        if (ammoData.ammoCurrent <= 0) {
-            outOfAmmo = true;
-            newCurrent = 0;
-            log("special_ammo", `Out of ammo for ${ammoItem.name}`);
-        } else {
-            // Only decrement if this is our own roll (prevent other clients from decrementing too)
-            if (message.author?.id === game.user.id) {
-                newCurrent = ammoData.ammoCurrent - 1;
-                ammoItem.setFlag(MODULE_ID, FLAG_AMMO_DATA, {
-                    ...ammoData,
-                    ammoCurrent: newCurrent,
-                });
-                log("special_ammo", `Used 1 ammo from ${ammoItem.name}. Remaining: ${newCurrent}/${ammoData.ammoMax}`);
-
-                // Auto-deplete: if ammo reached 0, decrease item quantity and clear weapon selection
-                if (newCurrent <= 0 && game.settings.get(MODULE_ID, SETTING_AUTO_DEPLETE)) {
-                    const currentQty = ammoItem.system?.quantity?.value ?? ammoItem.system?.quantity ?? 0;
-                    if (currentQty > 1) {
-                        // Decrease quantity by 1, reset ammo to max
-                        await ammoItem.update({ "system.quantity.value": currentQty - 1 });
-                        await ammoItem.setFlag(MODULE_ID, FLAG_AMMO_DATA, {
-                            ...ammoData,
-                            ammoCurrent: ammoData.ammoMax,
-                        });
-                        log("special_ammo", `Depleted magazine for ${ammoItem.name}. Quantity: ${currentQty - 1}. Ammo reset to ${ammoData.ammoMax}.`);
-                    } else {
-                        // Last one — decrease quantity to 0
-                        await ammoItem.update({ "system.quantity.value": 0 });
-                        log("special_ammo", `Last magazine depleted for ${ammoItem.name}.`);
-                    }
-                }
-            } else {
-                newCurrent = ammoData.ammoCurrent;
-            }
-        }
-
-        const magazinesLeft = ammoItem.system?.quantity?.value ?? ammoItem.system?.quantity ?? 0;
-        const qualities = (ammoItem.system?.itemmodifier || []).map((mod) => {
-            const name = mod.name || "";
-            const rank = parseInt(mod.system?.rank) || 0;
-            return {
-                label: rank ? `${name} ${rank}` : name,
-                qualityId: mod._id || "",
-            };
+        const description = shot.description ? await TextEditor.enrichHTML(shot.description) : "";
+        const ammoHtml = await renderTemplate(`modules/${MODULE_ID}/templates/specialAmmo/ammo_chat_message.html`, {
+            ...shot,
+            description,
         });
-        const templateData = {
-            ammoName: ammoItem.name,
-            ammoImg: ammoItem.img,
-            description: description,
-            ammoCurrent: newCurrent,
-            ammoMax: ammoData.ammoMax,
-            weaponName: weapon.name,
-            outOfAmmo: outOfAmmo,
-            magazinesLeft: magazinesLeft,
-            qualities: qualities,
-            ammoItemId: ammoItem.id,
-            actorId: actor.id,
-        };
-        const ammoHtml = await renderTemplate(
-            `modules/${MODULE_ID}/templates/specialAmmo/ammo_chat_message.html`,
-            templateData
-        );
         html.append(ammoHtml);
 
         // Lazy-load quality descriptions on hover
@@ -177,6 +102,111 @@ export function hooks() {
             pill.data("tooltip-loaded", true);
         });
     });
+}
+
+/**
+ * Spend a round of the special ammo picked by the weapon a message rolls, if it has any.
+ * Returns what the chat card shows, as of this roll, or null when the roll used no special ammo.
+ */
+async function _spendAmmo(message) {
+    if (!message.rolls || message.rolls.length === 0) return null;
+
+    const roll = message.rolls[0];
+    if (!roll.data || jQuery.isEmptyObject(roll.data)) return null;
+
+    const itemId = roll.data._id;
+    if (!itemId) return null;
+
+    // Get actor from speaker
+    const speakerActorId = message.speaker?.actor;
+    if (!speakerActorId) return null;
+
+    const speakerTokenId = message.speaker?.token;
+    let actor = speakerTokenId ? game.actors.tokens[speakerTokenId] : null;
+    if (!actor) {
+        actor = game.actors.get(speakerActorId);
+    }
+    if (!actor) return null;
+
+    const weapon = actor.items.get(itemId);
+    if (!weapon || weapon.type !== "weapon") return null;
+
+    const flagData = weapon.getFlag(MODULE_ID, FLAG_SPECIAL_AMMO);
+    if (!flagData?.hasSpecialAmmo) return null;
+
+    const selectedAmmoId = flagData.selectedAmmo;
+    if (!selectedAmmoId) return null;
+
+    const ammoItem = actor.items.get(selectedAmmoId);
+    if (!ammoItem) {
+        log("special_ammo", "Selected ammo item no longer exists in inventory");
+        return null;
+    }
+
+    const ammoData = ammoItem.getFlag(MODULE_ID, FLAG_AMMO_DATA);
+    if (!ammoData || !ammoData.canBeUsedAsAmmo) return null;
+
+    let newCurrent;
+    let outOfAmmo = false;
+
+    if (ammoData.ammoCurrent <= 0) {
+        outOfAmmo = true;
+        newCurrent = 0;
+        log("special_ammo", `Out of ammo for ${ammoItem.name}`);
+    } else {
+        newCurrent = ammoData.ammoCurrent - 1;
+        await ammoItem.setFlag(MODULE_ID, FLAG_AMMO_DATA, {
+            ...ammoData,
+            ammoCurrent: newCurrent,
+        });
+        log("special_ammo", `Used 1 ammo from ${ammoItem.name}. Remaining: ${newCurrent}/${ammoData.ammoMax}`);
+
+        // Auto-deplete: if ammo reached 0, decrease item quantity and clear weapon selection
+        if (newCurrent <= 0 && game.settings.get(MODULE_ID, SETTING_AUTO_DEPLETE)) {
+            const currentQty = ammoItem.system?.quantity?.value ?? ammoItem.system?.quantity ?? 0;
+            if (currentQty > 1) {
+                // Decrease quantity by 1, reset ammo to max
+                await ammoItem.update({ "system.quantity.value": currentQty - 1 });
+                await ammoItem.setFlag(MODULE_ID, FLAG_AMMO_DATA, {
+                    ...ammoData,
+                    ammoCurrent: ammoData.ammoMax,
+                });
+                log(
+                    "special_ammo",
+                    `Depleted magazine for ${ammoItem.name}. Quantity: ${currentQty - 1}. Ammo reset to ${
+                        ammoData.ammoMax
+                    }.`
+                );
+            } else {
+                // Last one — decrease quantity to 0, and the weapon has nothing left to pick
+                await ammoItem.update({ "system.quantity.value": 0 });
+                await weapon.setFlag(MODULE_ID, FLAG_SPECIAL_AMMO, { ...flagData, selectedAmmo: "" });
+                log("special_ammo", `Last magazine depleted for ${ammoItem.name}.`);
+            }
+        }
+    }
+
+    const qualities = (ammoItem.system?.itemmodifier || []).map((mod) => {
+        const name = mod.name || "";
+        const rank = parseInt(mod.system?.rank) || 0;
+        return {
+            label: rank ? `${name} ${rank}` : name,
+            qualityId: mod._id || "",
+        };
+    });
+    return {
+        ammoName: ammoItem.name,
+        ammoImg: ammoItem.img,
+        description: ammoItem.system?.description || "",
+        ammoCurrent: newCurrent,
+        ammoMax: ammoData.ammoMax,
+        weaponName: weapon.name,
+        outOfAmmo: outOfAmmo,
+        magazinesLeft: ammoItem.system?.quantity?.value ?? ammoItem.system?.quantity ?? 0,
+        qualities: qualities,
+        ammoItemId: ammoItem.id,
+        actorId: actor.id,
+    };
 }
 
 /**
@@ -214,18 +244,11 @@ async function _injectWeaponAmmoUI(weapon, html) {
     const ammoFilter = flagData.ammoFilter || "";
     let selectedAmmo = flagData.selectedAmmo || "";
 
-    // Validate selected ammo still exists and is valid
-    if (selectedAmmo && weapon.actor) {
-        const validItems = _getValidAmmoItems(weapon);
-        const stillValid = validItems.find((i) => i.id === selectedAmmo);
-        if (!stillValid) {
-            selectedAmmo = "";
-            // Persist the cleared selection
-            await weapon.setFlag(MODULE_ID, FLAG_SPECIAL_AMMO, {
-                ...flagData,
-                selectedAmmo: "",
-            });
-        }
+    // Show a pick that is no longer valid as none.
+    // Not written back from here: the write would draw the sheet again while this render is still injecting,
+    // and the section would appear twice.
+    if (selectedAmmo && weapon.actor && !_getValidAmmoItems(weapon).some((i) => i.id === selectedAmmo)) {
+        selectedAmmo = "";
     }
 
     // Get valid ammo items for the selector
@@ -292,10 +315,7 @@ async function _injectGearAmmoUI(gear, html) {
         ammoCurrent,
     };
 
-    const rendered = await renderTemplate(
-        `modules/${MODULE_ID}/templates/specialAmmo/gear_ammo.html`,
-        templateData
-    );
+    const rendered = await renderTemplate(`modules/${MODULE_ID}/templates/specialAmmo/gear_ammo.html`, templateData);
 
     // Inject after the weapon-values container in gear sheet
     const weaponValues = html.find(".weapon-values").last();
@@ -381,10 +401,9 @@ function _summarizeQualities(gear) {
 async function _injectGearQualities(gear, html) {
     const qualities = _summarizeQualities(gear);
 
-    const rendered = await renderTemplate(
-        `modules/${MODULE_ID}/templates/specialAmmo/gear_qualities.html`,
-        { qualities }
-    );
+    const rendered = await renderTemplate(`modules/${MODULE_ID}/templates/specialAmmo/gear_qualities.html`, {
+        qualities,
+    });
 
     // Inject into the attributes tab
     const attributesTab = html.find('.tab[data-tab="attributes"]');
@@ -399,9 +418,9 @@ async function _injectGearQualities(gear, html) {
         const clickedId = li.data("item-id");
         const clickedType = li.data("item-type");
         const parentObject = await fromUuid(gear.uuid);
-        let clickedObject = parentObject.system[clickedType].find(i => i._id === clickedId);
+        let clickedObject = parentObject.system[clickedType].find((i) => i._id === clickedId);
         if (!clickedObject) {
-            clickedObject = parentObject.system[clickedType].find(i => i.name === li.data("upgrade-name"));
+            clickedObject = parentObject.system[clickedType].find((i) => i.name === li.data("upgrade-name"));
         }
         const { itemEditor } = await import("../../../../systems/starwarsffg/modules/items/item-editor.js"); // TODO: if item-editor can be exported, we could've used less fragile import method, but should work so far
         const typeChoices = {};
@@ -451,9 +470,7 @@ async function _injectGearQualities(gear, html) {
             const modifiers = [...(gear.system.itemmodifier || [])];
             const existing = modifiers.find((m) => m.name === droppedItem.name);
             if (existing) {
-                existing.system.rank = (
-                    parseInt(existing.system.rank) + parseInt(droppedItem.system.rank)
-                ).toString();
+                existing.system.rank = (parseInt(existing.system.rank) + parseInt(droppedItem.system.rank)).toString();
             } else {
                 const newMod = droppedItem.toObject();
                 newMod._id = foundry.utils.randomID();

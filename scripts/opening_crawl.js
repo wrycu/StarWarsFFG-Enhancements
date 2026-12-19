@@ -40,7 +40,7 @@ export function init() {
         scope: "world",
         config: false,
         type: String,
-        filePicker: "folder",
+        filePicker: "image",
         default: "",
     });
     game.settings.register("ffg-star-wars-enhancements", "opening-crawl-music-delay", {
@@ -203,20 +203,18 @@ class OpeningCrawlApplication extends HandlebarsApplicationMixin(ApplicationV2) 
      * Configure a "full" screen with minimal controls that will display the
      * Opening Crawl.
      */
-    static get DEFAULT_OPTIONS() {
-        return foundry.utils.mergeObject(super.DEFAULT_OPTIONS, {
-            id: "ffg-star-wars-enhancements-opening-crawl",
-            window: {
-                title: game.i18n.localize("ffg-star-wars-enhancements.opening-crawl.title"),
-                minimizable: false,
-                resizable: true,
-            },
-            position: {
-                width: 4096,
-                height: 2160,
-            },
-        });
-    }
+    static DEFAULT_OPTIONS = {
+        id: "ffg-star-wars-enhancements-opening-crawl",
+        window: {
+            title: "ffg-star-wars-enhancements.opening-crawl.title",
+            minimizable: false,
+            resizable: true,
+        },
+        position: {
+            width: 4096,
+            height: 2160,
+        },
+    };
 
     /**
      * Define the template parts for Handlebars rendering.
@@ -268,7 +266,7 @@ class OpeningCrawlApplication extends HandlebarsApplicationMixin(ApplicationV2) 
         let volume = game.settings.get("core", "globalPlaylistVolume");
         const sound = this.data.sound;
         const delay = game.settings.get("ffg-star-wars-enhancements", "opening-crawl-music-delay") * 1000;
-        
+
         await sleep(delay);
         sound.play({
             volume: volume,
@@ -370,7 +368,7 @@ export function launch_opening_crawl(data) {
     const musicSetting = game.settings.get("ffg-star-wars-enhancements", "opening-crawl-music");
     // Only set music if it's a non-empty string
     const music = musicSetting && typeof musicSetting === "string" && musicSetting.trim() !== "" ? musicSetting : null;
-    
+
     if (!music) {
         log("opening-crawl", "no music configured");
     }
@@ -380,7 +378,7 @@ export function launch_opening_crawl(data) {
         logo: game.settings.get("ffg-star-wars-enhancements", "opening-crawl-logo"),
         music: music,
     });
-    
+
     game.socket.emit("module.ffg-star-wars-enhancements", data);
     socket_listener(data);
     log("opening-crawl", "event emmitted");
@@ -407,8 +405,10 @@ async function socket_listener(data) {
                 data.sound = null;
             }
         }
-        
-        let crawl = new OpeningCrawlApplication(data).render(true);
+
+        // keep the application: render() hands back a promise, which cannot be closed
+        let crawl = new OpeningCrawlApplication(data);
+        crawl.render(true);
         if (game.settings.get("ffg-star-wars-enhancements", "opening-crawl-intro-close-delay") != 0) {
             await sleep(get_total_intro_duration() * 1000);
             crawl.close();
@@ -421,14 +421,13 @@ export function select_opening_crawl() {
 }
 
 class OpeningCrawlSelectApplication extends HandlebarsApplicationMixin(ApplicationV2) {
-    static get DEFAULT_OPTIONS() {
-        return foundry.utils.mergeObject(super.DEFAULT_OPTIONS, {
-            id: "ffg-star-wars-enhancements-opening-crawl-select",
-            window: {
-                title: game.i18n.localize("ffg-star-wars-enhancements.controls.opening-crawl.title"),
-            },
-        });
-    }
+    // Foundry adds the options of the classes this one extends, and translates the title
+    static DEFAULT_OPTIONS = {
+        id: "ffg-star-wars-enhancements-opening-crawl-select",
+        window: {
+            title: "ffg-star-wars-enhancements.controls.opening-crawl.title",
+        },
+    };
 
     static PARTS = {
         content: { template: "modules/ffg-star-wars-enhancements/templates/opening_crawl_select.html" },
@@ -450,7 +449,7 @@ class OpeningCrawlSelectApplication extends HandlebarsApplicationMixin(Applicati
 
     _onRender(context, options) {
         super._onRender(context, options);
-        
+
         // Handle form submission - ApplicationV2 uses this.element which is a jQuery object or HTMLElement
         const element = this.element instanceof jQuery ? this.element[0] : this.element;
         const form = element?.querySelector("form");
@@ -574,8 +573,9 @@ class opening_crawl_UISettings extends FormApplication {
     /** @override */
     static get defaultOptions() {
         return foundry.utils.mergeObject(super.defaultOptions, {
-            id: "data-importer",
+            id: "ffg-star-wars-enhancements-opening-crawl-settings",
             classes: ["starwarsffg", "data-import"],
+            width: 600,
             title: `${game.i18n.localize("ffg-star-wars-enhancements.opening-crawl.ui.name")}`,
             template: "modules/ffg-star-wars-enhancements/templates/settings.html",
         });
@@ -659,6 +659,8 @@ class opening_crawl_UISettings extends FormApplication {
                     input.checked = v.default;
                 } else if (input) {
                     input.value = v.default;
+                    // so Foundry updates the number shown beside a slider
+                    input.dispatchEvent(new Event("change", { bubbles: true }));
                 }
             }
         }

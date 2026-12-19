@@ -52,8 +52,6 @@
     "ffg-star-wars-enhancements.attack-animation.custom.global": "(valor global)",
     "ffg-star-wars-enhancements.controls.new-journal-template.name": "nueva-plantilla-de-diario",
     "ffg-star-wars-enhancements.controls.new-journal-template.title": "Nuevo datapad",
-    "ffg-star-wars-enhancements.rename.auto": "Auto-renombrar actores en combate",
-    "ffg-star-wars-enhancements.rename.auto-hint": "Personaje con disposiciones amistosas será nombrado PC; Todos los demás personajes serán nombrados NPC",
     "ffg-star-wars-enhancements.opening-crawl.title": "Introducción",
     "ffg-star-wars-enhancements.opening-crawl.opening-crawl-folder": "Carpeta que contiene las entradas del diario de introducciones",
     "ffg-star-wars-enhancements.opening-crawl.opening-crawl-folder-hint": "Proporcionar el nombre de la carpeta que contiene las entradas del diario de introducciones.",

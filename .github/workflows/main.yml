@@ -64,7 +64,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Checkout Repository
-              uses: actions/checkout@v3
+              uses: actions/checkout@v5
 
             # Extract version embedded in the tag.
             # This step expects the tag to be one of the following formats:
@@ -115,7 +115,6 @@ jobs:
                     lang/                                \
                     packs/                               \
                     scripts/                             \
-                    tests/                               \
                     styles/                              \
                     templates/                           \
                     CONTRIBUTING.md                      \

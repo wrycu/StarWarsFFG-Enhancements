@@ -3,7 +3,19 @@ import { log_msg as log } from "./util.js";
 let module_name = "shop_generator";
 
 class Shop {
-    constructor(shady, specialization, min_items, max_items, location, actor, base_price, min_price, max_price, tags_must_contain, tags_must_not_contain) {
+    constructor(
+        shady,
+        specialization,
+        min_items,
+        max_items,
+        location,
+        actor,
+        base_price,
+        min_price,
+        max_price,
+        tags_must_contain,
+        tags_must_not_contain
+    ) {
         /*
         Shop generator
         PURPOSE:
@@ -110,10 +122,18 @@ class Shop {
         this.base_price = parseInt(base_price);
         this.min_price = parseInt(min_price);
         this.max_price = parseInt(max_price);
-        this.tags_must_contain = tags_must_contain ?
-            tags_must_contain.split(",").map(t => t.trim().toLowerCase()).filter(t => t.length > 0): [];
-        this.tags_must_not_contain = tags_must_not_contain ?
-            tags_must_not_contain.split(",").map(t => t.trim().toLowerCase()).filter(t => t.length > 0): [];
+        this.tags_must_contain = tags_must_contain
+            ? tags_must_contain
+                  .split(",")
+                  .map((t) => t.trim().toLowerCase())
+                  .filter((t) => t.length > 0)
+            : [];
+        this.tags_must_not_contain = tags_must_not_contain
+            ? tags_must_not_contain
+                  .split(",")
+                  .map((t) => t.trim().toLowerCase())
+                  .filter((t) => t.length > 0)
+            : [];
         log(module_name, "Shop Initialized!");
     }
 
@@ -126,7 +146,8 @@ class Shop {
     async shop() {
         log(module_name, "Let's go shopping!");
         /* generate random number */
-        let generate_count = Math.floor(Math.random() * (this.max_items - this.min_items) + this.min_items);
+        // anywhere from the minimum to the maximum, both included
+        let generate_count = Math.floor(Math.random() * (this.max_items - this.min_items + 1)) + this.min_items;
         let possible_items_raw = [];
         /* build the raw item array */
         for (let i = 0; i < this.compendiums.length; i++) {
@@ -145,13 +166,19 @@ class Shop {
         /* select items and get their details */
         let selected_items = [];
         while (selected_items.length < generate_count) {
-            /* check to see if it's even possible to create items up to our desired amount */
-            if (possible_items_raw.length < selected_items) {
+            /* every candidate has been tried: stock what was found */
+            if (possible_items_raw.length === 0) {
                 log(
                     module_name,
                     "Unable to find sufficient items - aborting with " +
                         selected_items.length +
                         " items in shop inventory"
+                );
+                ui.notifications.warn(
+                    game.i18n.format("ffg-star-wars-enhancements.shop.not-enough-items", {
+                        found: selected_items.length,
+                        wanted: generate_count,
+                    })
                 );
                 break;
             }
@@ -184,30 +211,22 @@ class Shop {
                 );
             } else if (
                 this.tags_must_contain.length > 0 &&
-                !this.tags_must_contain.every(tag => possible_item.system.metadata?.tags?.map(t => t.toLowerCase()).includes(tag))
+                !this.tags_must_contain.every((tag) =>
+                    possible_item.system.metadata?.tags?.map((t) => t.toLowerCase()).includes(tag)
+                )
             ) {
-                log(
-                    module_name,
-                    "Rejected item " + possible_item.name + " (missing required tags)"
-                );
+                log(module_name, "Rejected item " + possible_item.name + " (missing required tags)");
             } else if (
                 this.tags_must_not_contain.length > 0 &&
-                this.tags_must_not_contain.some(tag => possible_item.system.metadata?.tags?.map(t => t.toLowerCase()).includes(tag))
+                this.tags_must_not_contain.some((tag) =>
+                    possible_item.system.metadata?.tags?.map((t) => t.toLowerCase()).includes(tag)
+                )
             ) {
-                log(
-                    module_name,
-                    "Rejected item " + possible_item.name + " (has excluded tags)"
-                );
+                log(module_name, "Rejected item " + possible_item.name + " (has excluded tags)");
             } else if (parseInt(possible_item.system.price.value) < this.min_price) {
-                log(
-                    module_name,
-                    "Rejected item " + possible_item.name + " (price below minimum)"
-                );
+                log(module_name, "Rejected item " + possible_item.name + " (price below minimum)");
             } else if (parseInt(possible_item.system.price.value) > this.max_price) {
-                log(
-                    module_name,
-                    "Rejected item " + possible_item.name + " (price above maximum)"
-                );
+                log(module_name, "Rejected item " + possible_item.name + " (price above maximum)");
             } else {
                 // the item is a fit for our shop, roll to see if the actor finds it or not
                 log(module_name, "Rolling to see if we find the item in the shop or not");
@@ -233,6 +252,8 @@ class Shop {
     RAW the check gets upgraded for every 10 above the first 10
      */
     rarity_to_difficulty(rarity) {
+        // a common item near the core worlds is no harder than no check at all
+        rarity = Math.max(rarity, 0);
         if (rarity <= 10) {
             return {
                 difficulty: Math.floor(rarity / 2),
@@ -261,10 +282,11 @@ class Shop {
             var characteristic = actor.system.characteristics[skill.characteristic].value;
         }
         let dicePool = new DicePoolFFG({
-            ability: Math.max(characteristic, skill.rank),
+            // the higher of the two is the number of dice, and the lower of them are upgraded
+            ability: Math.max(characteristic, skill.rank) - Math.min(characteristic, skill.rank),
             proficiency: Math.min(characteristic, skill.rank),
             boost: skill.boost,
-            setback: skill.setback + status.setback,
+            setback: skill.setback,
             force: skill.force,
             advantage: skill.advantage,
             dark: skill.dark,
@@ -277,7 +299,6 @@ class Shop {
             difficulty: difficulty,
         });
 
-        dicePool.upgrade(Math.min(characteristic.value, skill.rank));
         for (let i = 0; i < upgrades; i++) {
             dicePool.upgradeDifficulty();
         }
@@ -286,11 +307,11 @@ class Shop {
 
     async roll_for_item(possible_item, possible_items_raw, possible_item_index) {
         // make the check to see if we find the item
-        let difficulty = this.rarity_to_difficulty(
-            possible_item.system.rarity.adjusted + this.location_modifier
-        );
+        // only weapons and armor have an adjusted rarity worked out - everything else has its own
+        let rarity = possible_item.system.rarity.adjusted || parseInt(possible_item.system.rarity.value) || 0;
+        let difficulty = this.rarity_to_difficulty(rarity + this.location_modifier);
         if (possible_item.system.rarity.isrestricted === true) {
-            // legal items use negotiation
+            // illegal items use streetwise
             var pool = await this.build_dice_pool(
                 this.actor_id,
                 difficulty["difficulty"],
@@ -298,7 +319,7 @@ class Shop {
                 "streetwise"
             );
         } else {
-            // illegal items use streetwise
+            // legal items use negotiation
             var pool = await this.build_dice_pool(
                 this.actor_id,
                 difficulty["difficulty"],
@@ -306,7 +327,8 @@ class Shop {
                 "negotiation"
             );
         }
-        let result = await new game.ffg.RollFFG(pool.renderDiceExpression()).roll();
+        // the pool carries the skill's automatic successes, advantages and so on, which the expression leaves out
+        let result = await new game.ffg.RollFFG(pool.renderDiceExpression(), undefined, pool).roll();
         result = result.ffg;
 
         // see if the check was successful or not
@@ -367,7 +389,7 @@ class Shop {
                     roll: result_string,
                     dice_string: pool.renderDiceExpression(),
                 },
-            }
+            };
         } else {
             return {
                 accepted: false,
@@ -486,7 +508,7 @@ class ShopGenerator extends FormApplication {
             data["min_price"],
             data["max_price"],
             data["tags_must_contain"],
-            data["tags_must_not_contain"],
+            data["tags_must_not_contain"]
         );
         const keep_inventory = data["keep_existing"];
         let inventory = await myshop.shop();

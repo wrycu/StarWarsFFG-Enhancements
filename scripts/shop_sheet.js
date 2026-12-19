@@ -18,8 +18,7 @@ export function init() {
         scope: "world",
         config: true,
         type: String,
-        default:
-            "world.oggdudearmor,world.oggdudegear,world.oggdudeweapons,world.oggdudegenericattachments",
+        default: "world.oggdudearmor,world.oggdudegear,world.oggdudeweapons,world.oggdudegenericattachments",
     });
     game.settings.register("ffg-star-wars-enhancements", "armor_shop_compendiums", {
         name: game.i18n.localize("ffg-star-wars-enhancements.shop.setting.armor.name"),
@@ -242,6 +241,14 @@ export class Vendor extends ActorSheetFFGV2 {
         };
         sheetData.inventory = tmp_sheet_data;
         return sheetData;
+    }
+
+    /**
+     * Save the vendor's form, which holds only a name and a portrait - not the character fields the
+     * system's own update expects, and fails without.
+     */
+    async _updateObject(event, formData) {
+        return this.actor.update(formData);
     }
 
     /**

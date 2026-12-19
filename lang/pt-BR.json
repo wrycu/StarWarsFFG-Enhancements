@@ -52,8 +52,6 @@
     "ffg-star-wars-enhancements.attack-animation.custom.global": "(global value)",
     "ffg-star-wars-enhancements.controls.new-journal-template.name": "new-journal-template",
     "ffg-star-wars-enhancements.controls.new-journal-template.title": "Novo Diário de Datapad",
-    "ffg-star-wars-enhancements.rename.auto": "Renomear atores de combate automaticamente",
-    "ffg-star-wars-enhancements.rename.auto-hint": "Tokens de jogadores serão nomeados como PC; qualquer outro token sera nomeado como NPC. Lado da Luz/Negro será determinada pela disposição da token.",
     "ffg-star-wars-enhancements.opening-crawl.title": "Abertura Cinematográfica",
     "ffg-star-wars-enhancements.opening-crawl.opening-crawl-folder": "Pasta contendo diário para as aberturas cinematográficas",
     "ffg-star-wars-enhancements.opening-crawl.opening-crawl-folder-hint": "Providencie o nome da pasta que contem os diários das aberturas.",

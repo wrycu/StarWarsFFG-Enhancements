@@ -3,47 +3,38 @@ import { log_msg as log } from "../util.js";
 let feature_name = "talent_skill_association";
 
 /**
+ * Get skills (from an actor, if it exists, since custom skills are a thing)
+ */
+function world_skills() {
+    const actor = game.actors?.find((actor) => Object.keys(actor.system?.skills ?? {}).length > 0);
+    if (actor) {
+        return actor.system.skills;
+    }
+    const theme = game.settings.get("starwarsffg", "skilltheme") || "starwars";
+    const list = CONFIG.FFG?.alternateskilllists?.find((entry) => entry.id === theme);
+    if (!list) {
+        log(feature_name, "No skill list for the theme " + theme);
+    }
+    return list?.skills ?? null;
+}
+
+/**
  * Get the list of skills available in the current game system.
  * Reads from the actor's skill data at runtime rather than importing the static default list,
  * since GMs can customize skills.
  */
 export function get_skill_options() {
-    // Try to get skills from an existing actor to capture any custom skills
-    let skills = null;
-    const actors = game.actors?.contents;
-    if (actors && actors.length > 0) {
-        for (const actor of actors) {
-            if (actor.system?.skills && Object.keys(actor.system.skills).length > 0) {
-                skills = actor.system.skills;
-                break;
-            }
-        }
-    }
-
-    // Fallback: use the system's default skill list
-    if (!skills) {
-        const theme = game.settings.get("starwarsffg", "skilltheme") || "starwars";
-        try {
-            const defaultSkillList = game.ffg?.config?.defined_skill_list;
-            if (defaultSkillList) {
-                const themeEntry = defaultSkillList.find(entry => entry.id === theme);
-                if (themeEntry) {
-                    skills = themeEntry.skills;
-                }
-            }
-        } catch (e) {
-            log(feature_name, "Could not load default skill list: " + e);
-        }
-    }
-
+    const skills = world_skills();
     if (!skills) {
         return [];
     }
 
     // Build sorted options array
-    let options = Object.keys(skills).sort().map(skillName => {
-        return { value: skillName, label: skillName };
-    });
+    let options = Object.keys(skills)
+        .sort()
+        .map((skillName) => {
+            return { value: skillName, label: skillName };
+        });
 
     return options;
 }
@@ -53,17 +44,7 @@ export function get_skill_options() {
  * Returns an object mapping group name to an array of skill name strings.
  */
 export function get_skill_groups() {
-    let skills = null;
-    const actors = game.actors?.contents;
-    if (actors && actors.length > 0) {
-        for (const actor of actors) {
-            if (actor.system?.skills && Object.keys(actor.system.skills).length > 0) {
-                skills = actor.system.skills;
-                break;
-            }
-        }
-    }
-
+    const skills = world_skills();
     if (!skills) {
         return {};
     }
@@ -133,10 +114,7 @@ export function talent_skill_association_hooks() {
         if (!flavor.startsWith(rollingPrefix)) {
             return;
         }
-        const skill = flavor
-            .replace(rollingPrefix, "")
-            .replace("...", "")
-            .replace(/\s/g, " ");
+        const skill = flavor.replace(rollingPrefix, "").replace("...", "").replace(/\s/g, " ");
 
         const speakerActorId = message.speaker?.actor;
         if (!speakerActorId) {
@@ -195,15 +173,21 @@ function get_associated_skills(item) {
  * Build the HTML for a single skill dropdown row.
  */
 function build_skill_row(skillOptions, currentValue, index, totalRows) {
-    let optionsHtml = `<option value="">${game.i18n.localize("ffg-star-wars-enhancements.talent-skill-association-none")}</option>`;
+    let optionsHtml = `<option value="">${game.i18n.localize(
+        "ffg-star-wars-enhancements.talent-skill-association-none"
+    )}</option>`;
     for (const skill of skillOptions) {
         const selected = skill.value === currentValue ? "selected" : "";
         optionsHtml += `<option value="${skill.value}" ${selected}>${skill.label}</option>`;
     }
 
-    let buttonsHtml = `<a class="effg-skill-add" title="${game.i18n.localize("ffg-star-wars-enhancements.talent-skill-association-add")}"><i class="fas fa-plus"></i></a>`;
+    let buttonsHtml = `<a class="effg-skill-add" title="${game.i18n.localize(
+        "ffg-star-wars-enhancements.talent-skill-association-add"
+    )}"><i class="fas fa-plus"></i></a>`;
     if (totalRows > 1) {
-        buttonsHtml += ` <a class="effg-skill-remove" data-index="${index}" title="${game.i18n.localize("ffg-star-wars-enhancements.talent-skill-association-remove")}"><i class="fas fa-minus"></i></a>`;
+        buttonsHtml += ` <a class="effg-skill-remove" data-index="${index}" title="${game.i18n.localize(
+            "ffg-star-wars-enhancements.talent-skill-association-remove"
+        )}"><i class="fas fa-minus"></i></a>`;
     }
 
     return `
@@ -297,7 +281,7 @@ function inject_skill_dropdown(item, html) {
 function flag_matches_skill(talentAssociatedSkills, skillName) {
     if (!talentAssociatedSkills) return false;
     const associatedSkills = Array.isArray(talentAssociatedSkills) ? talentAssociatedSkills : [talentAssociatedSkills];
-    return associatedSkills.some(s => s && s.toLowerCase() === skillName.toLowerCase());
+    return associatedSkills.some((s) => s && s.toLowerCase() === skillName.toLowerCase());
 }
 
 /**
@@ -322,7 +306,7 @@ function build_associated_skill_map(actor) {
     const map = new Map();
 
     // Standalone talent items (flags accessed via getFlag)
-    for (const talent of actor.items.filter(item => item.type === "talent")) {
+    for (const talent of actor.items.filter((item) => item.type === "talent")) {
         const flagValue = talent.getFlag("ffg-star-wars-enhancements", "associatedSkill");
         if (flagValue) {
             map.set(talent.name.toLowerCase(), flagValue);
@@ -330,7 +314,7 @@ function build_associated_skill_map(actor) {
     }
 
     // Specialization tree talents (flags stored in plain data)
-    for (const spec of actor.items.filter(item => item.type === "specialization")) {
+    for (const spec of actor.items.filter((item) => item.type === "specialization")) {
         if (!spec.system?.talents) continue;
         for (const key of Object.keys(spec.system.talents)) {
             const specTalent = spec.system.talents[key];
@@ -387,7 +371,7 @@ export async function itemPillHover(event) {
     const itemName = li.data("item-embed-name");
     let desc = li.data("desc");
     desc = await foundry.applications.ux.TextEditor.enrichHTML(desc);
-    
+
     let embeddedContent = `
     <section class="chat-msg-tooltip content">
       <section class="header">
@@ -398,7 +382,7 @@ export async function itemPillHover(event) {
       </section>
     </section>
   `;
-    
+
     li.attr("data-tooltip", embeddedContent);
 }
 
@@ -409,9 +393,11 @@ export function build_talent_pills_html(talents) {
     if (!talents || talents.length === 0) {
         return "";
     }
-    
+
     let html = `<details>
-        <summary><span class="effg-talent-pills-label">${game.i18n.localize("ffg-star-wars-enhancements.talent-skill-association-talents")}:<br></span> </summary>`;
+        <summary><span class="effg-talent-pills-label">${game.i18n.localize(
+            "ffg-star-wars-enhancements.talent-skill-association-talents"
+        )}:<br></span> </summary>`;
 
     for (const talent of talents) {
         const rankDisplay = talent.rank !== null ? ` ${talent.rank}` : "";
@@ -428,8 +414,8 @@ export function build_talent_pills_html(talents) {
         }
         html += `</div> <br> `;
     }
-    
-    html+= `</details>`
+
+    html += `</details>`;
 
     return html;
 }

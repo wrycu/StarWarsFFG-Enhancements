@@ -17,13 +17,22 @@ export const register_controls = (controls) => {
         layer: "ffgenhancements",
         icon: "fa fa-jedi",
         visible: game.user.isGM,
-        tools: {},
-        activeTool: "",
+        tools: {
+            // Foundry v13 needs a non-button tool to be active in every control group: leaving the
+            // group deactivates its active tool, and with none it throws from SceneControls#onToolChange
+            select: {
+                name: "select",
+                order: 0,
+                title: "CONTROLS.CommonSelect",
+                icon: "fa-solid fa-expand",
+            },
+        },
+        activeTool: "select",
         onChange: (event, active) => {
             // maybe need to do here something, idk
-        }
+        },
     };
-    
+
     // init enhancements controls tools
     {
         let crawlName = game.i18n.localize("ffg-star-wars-enhancements.controls.opening-crawl.name");
@@ -34,7 +43,7 @@ export const register_controls = (controls) => {
             button: true,
             onChange: () => {
                 select_opening_crawl();
-            }
+            },
         };
         let titleCardsName = game.i18n.localize("ffg-star-wars-enhancements.controls.title-cards.name");
         ffg_sw_enhancements_controls.tools[titleCardsName] = {
@@ -44,7 +53,7 @@ export const register_controls = (controls) => {
             button: true,
             onChange: () => {
                 title_cards_dialog();
-            }
+            },
         };
         let datapadJournalName = game.i18n.localize("ffg-star-wars-enhancements.controls.new-journal-template.name");
         ffg_sw_enhancements_controls.tools[datapadJournalName] = {
@@ -54,7 +63,7 @@ export const register_controls = (controls) => {
             button: true,
             onChange: () => {
                 create_datapad_journal();
-            }
+            },
         };
         let shopToolName = game.i18n.localize("ffg-star-wars-enhancements.shop.html.scene.name");
         ffg_sw_enhancements_controls.tools[shopToolName] = {
@@ -64,7 +73,7 @@ export const register_controls = (controls) => {
             button: true,
             onChange: () => {
                 shop_creator();
-            }
+            },
         };
         let hyperspaceToolName = game.i18n.localize("ffg-star-wars-enhancements.controls.hyperspace.name");
         ffg_sw_enhancements_controls.tools[hyperspaceToolName] = {
@@ -76,7 +85,9 @@ export const register_controls = (controls) => {
                 select_hyperspace();
             },
         };
-        let attackAnimationsToolName = game.i18n.localize("ffg-star-wars-enhancements.attack-animation.custom.button-name");
+        let attackAnimationsToolName = game.i18n.localize(
+            "ffg-star-wars-enhancements.attack-animation.custom.button-name"
+        );
         ffg_sw_enhancements_controls.tools[attackAnimationsToolName] = {
             name: attackAnimationsToolName,
             title: game.i18n.localize("ffg-star-wars-enhancements.attack-animation.custom.button-title"),
@@ -84,7 +95,7 @@ export const register_controls = (controls) => {
             button: true,
             onChange: async () => {
                 await configure_attack_animation();
-            }
+            },
         };
         let bulkTalentUpdateToolName = game.i18n.localize("ffg-star-wars-enhancements.talent-bulk-update.button-name");
         ffg_sw_enhancements_controls.tools[bulkTalentUpdateToolName] = {
@@ -96,7 +107,9 @@ export const register_controls = (controls) => {
                 open_bulk_update_dialog();
             },
         };
-        let customAttackAnimationsToolName = game.i18n.localize("ffg-star-wars-enhancements.attack-animation.global-custom.button-name");
+        let customAttackAnimationsToolName = game.i18n.localize(
+            "ffg-star-wars-enhancements.attack-animation.global-custom.button-name"
+        );
         ffg_sw_enhancements_controls.tools[customAttackAnimationsToolName] = {
             name: customAttackAnimationsToolName,
             title: game.i18n.localize("ffg-star-wars-enhancements.attack-animation.global-custom.button-title"),
