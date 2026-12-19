@@ -18,6 +18,8 @@
     -   FIX: Animations now play the specified count instead of 1 fewer
     -   FIX: The "configure by item" and "configure by name" dialogs work again in Foundry v13
     -   FIX: Saving the attack animation settings no longer overwrites the by-name entries with "[object Object]"
+-   Dice Helper
+    -   FIX: The dice helper now posts once per roll when more than one GM (or assistant GM) is online ([#240](https://github.com/wrycu/StarWarsFFG-Enhancements/issues/240))
 -   Hologram
     -   FIX: Toggle is now done based on the state of each token, not the selected one
     -   FIX: Toggling now leaves filters applied outside the module intact
