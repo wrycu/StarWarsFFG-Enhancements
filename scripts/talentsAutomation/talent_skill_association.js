@@ -135,7 +135,7 @@ export function talent_skill_association_hooks() {
             return;
         }
 
-        const talents = find_associated_talents(actor, skill);
+        const talents = await find_associated_talents(actor, skill);
         if (talents.length === 0) {
             return;
         }
@@ -299,10 +299,53 @@ function truncate_description(descHtml) {
 }
 
 /**
+ * Find the talent item a specialization tree talent was made from. A tree keeps only a copy of the
+ * talent's name and description plus a reference to it (itemId, and pack when dropped from a
+ * compendium), so an association set on the talent itself lives on that item, not on the tree.
+ */
+async function source_talent(specTalent) {
+    const itemId = specTalent.itemId;
+    if (!itemId) {
+        return null;
+    }
+    // the Oggdude importer links compendium talents without naming their pack
+    const packs = game.packs.filter((pack) => pack.documentName === "Item");
+    const pack = specTalent.pack ? game.packs.get(specTalent.pack) : packs.find((p) => p.index.has(itemId));
+    if (!pack) {
+        return game.items.get(itemId) ?? null;
+    }
+    try {
+        return await pack.getDocument(itemId);
+    } catch (error) {
+        log(feature_name, `Could not load talent ${itemId} from ${pack.collection}: ${error}`);
+        return null;
+    }
+}
+
+/**
+ * The skills a specialization tree talent is associated with: its own, else its source talent's,
+ * else those of a world talent with the same name.
+ */
+async function spec_talent_skills(specTalent) {
+    const own = specTalent.flags?.["ffg-star-wars-enhancements"]?.associatedSkill;
+    if (own) {
+        return own;
+    }
+    const source = await source_talent(specTalent);
+    const fromSource = source?.getFlag("ffg-star-wars-enhancements", "associatedSkill");
+    if (fromSource) {
+        return fromSource;
+    }
+    const name = specTalent.name.toLowerCase();
+    const namesake = game.items.find((item) => item.type === "talent" && item.name.toLowerCase() === name);
+    return namesake?.getFlag("ffg-star-wars-enhancements", "associatedSkill");
+}
+
+/**
  * Build a map of talent name (lowercase) -> associatedSkill flag value
  * by scanning standalone talent items and specialization tree talents.
  */
-function build_associated_skill_map(actor) {
+async function build_associated_skill_map(actor) {
     const map = new Map();
 
     // Standalone talent items (flags accessed via getFlag)
@@ -313,14 +356,14 @@ function build_associated_skill_map(actor) {
         }
     }
 
-    // Specialization tree talents (flags stored in plain data)
+    // Specialization tree talents (flags stored in plain data, or on the talent they came from)
     for (const spec of actor.items.filter((item) => item.type === "specialization")) {
         if (!spec.system?.talents) continue;
         for (const key of Object.keys(spec.system.talents)) {
             const specTalent = spec.system.talents[key];
             if (!specTalent?.name || !specTalent.islearned) continue;
             if (map.has(specTalent.name.toLowerCase())) continue;
-            const flagValue = specTalent.flags?.["ffg-star-wars-enhancements"]?.associatedSkill;
+            const flagValue = await spec_talent_skills(specTalent);
             if (flagValue) {
                 map.set(specTalent.name.toLowerCase(), flagValue);
             }
@@ -335,7 +378,7 @@ function build_associated_skill_map(actor) {
  * Uses the system's pre-computed talentList for correct accumulated ranks.
  * Returns an array of { name, rank, description } objects.
  */
-export function find_associated_talents(actor, skillName) {
+export async function find_associated_talents(actor, skillName) {
     if (!actor || !skillName) {
         return [];
     }
@@ -345,7 +388,7 @@ export function find_associated_talents(actor, skillName) {
         return [];
     }
 
-    const skillMap = build_associated_skill_map(actor);
+    const skillMap = await build_associated_skill_map(actor);
     const results = [];
 
     for (const talent of talentList) {
