@@ -188,22 +188,30 @@ function get_ranks(actor) {
  *
  * The icon is an effect on the token's actor, found by its image. Status Icon Counters draws the
  * count on it, and takes a new effect's starting count from its `statuscounter.value` flag.
+ *
+ * Foundry only draws an effect on the token when its showIcon says to: by default that needs a
+ * duration, which these effects do not have.
  */
 export async function update_status(token, count, icon_path, name) {
     let actor = token?.actor;
     if (!actor) {
         return;
     }
+    const ALWAYS = CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS;
     let effect = actor.effects.find((e) => e.img === icon_path);
     if (!count) {
         log(module_name, "Removing status " + icon_path + " from " + actor.name);
         await effect?.delete();
     } else if (!effect) {
         log(module_name, "Adding status " + icon_path + " to " + actor.name + " with count " + count);
-        let data = { name: name, img: icon_path, flags: { statuscounter: { value: count } } };
+        let data = { name: name, img: icon_path, showIcon: ALWAYS, flags: { statuscounter: { value: count } } };
         await actor.createEmbeddedDocuments("ActiveEffect", [data]);
     } else {
         log(module_name, "Setting status " + icon_path + " on " + actor.name + " to " + count);
+        // an effect made by an earlier version is left at the default, which draws nothing
+        if (effect.showIcon !== ALWAYS) {
+            await effect.update({ showIcon: ALWAYS });
+        }
         // without Status Icon Counters there is no count to show - the icon alone will do
         await effect.statusCounter?.setValue(count);
     }
