@@ -31,7 +31,7 @@
             "name": "YeNov"
         }
     ],
-    "version": "3.0.0",
+    "version": "3.0.1",
     "compatibility": {
         "minimum": 13,
         "verified": "13"
@@ -41,9 +41,9 @@
             {
                 "id": "starwarsffg",
                 "manifest": "https://raw.githubusercontent.com/StarWarsFoundryVTT/StarWarsFFG/master/system.json",
-                "compatability": {
+                "compatibility": {
                     "minimum": "2.0.0",
-                    "verified": "2.0.2"
+                    "verified": "2.0.4"
                 }
             }
         ],
@@ -51,7 +51,7 @@
             {
                 "id": "fxmaster",
                 "type": "module",
-                "compatability": {
+                "compatibility": {
                     "minimum": "7.4.2",
                     "verified": "7.4.2"
                 }
@@ -59,7 +59,7 @@
             {
                 "id": "lib-wrapper",
                 "type": "module",
-                "compatability": {
+                "compatibility": {
                     "minimum": "1.13.4.0",
                     "verified": "1.13.4.0"
                 }
@@ -67,7 +67,7 @@
             {
                 "id": "statuscounter",
                 "type": "module",
-                "compatability": {
+                "compatibility": {
                     "minimum": "3.0.4",
                     "verified": "3.0.4"
                 }
@@ -77,15 +77,15 @@
             {
                 "id": "JB2A_DnD5e",
                 "type": "module",
-                "compatability": {
+                "compatibility": {
                     "minimum": "0.8.1",
-                    "verified": "0.8.1"
+                    "verified": "0.8.8"
                 }
             },
             {
                 "id": "tokenmagic",
                 "type": "module",
-                "compatability": {
+                "compatibility": {
                     "minimum": "0.7.6.3",
                     "verified": "0.7.6.3"
                 }
@@ -95,7 +95,7 @@
     "socket": true,
     "url": "https://github.com/wrycu/StarWarsFFG-Enhancements",
     "manifest": "https://github.com/wrycu/StarWarsFFG-Enhancements/releases/latest/download/module.json",
-    "download": "https://github.com/wrycu/StarWarsFFG-Enhancements/releases/download/3.0.0/module.zip",
+    "download": "https://github.com/wrycu/StarWarsFFG-Enhancements/releases/download/3.0.1/module.zip",
     "license": "LICENSE",
     "readme": "README.md",
     "esmodules": ["ffg-star-wars-enhancements.js"],
