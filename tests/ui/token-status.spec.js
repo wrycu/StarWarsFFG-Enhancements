@@ -22,14 +22,25 @@ const ICONS = {
     stimpacks: "stimpack-sync-status",
 };
 
-/** The number on one of a token's icons: null when the token has no such icon. */
+/**
+ * The number drawn on one of a token's icons: null when the token shows no such icon, 1 when it shows
+ * the icon with no number on it (Status Icon Counters leaves a count of 1 unwritten).
+ *
+ * Read off the canvas, not the effect, so an effect Foundry does not draw counts as no icon.
+ */
 function iconCount(page, tokenId, icon) {
     return page.evaluate(
         ({ tokenId, id, setting }) => {
+            const token = canvas.tokens.get(tokenId);
             const img = game.settings.get(id, setting);
-            const effects = canvas.tokens.get(tokenId)?.actor?.effects ?? [];
-            const effect = effects.find((e) => e.img === img);
-            return effect ? effect.getFlag("statuscounter", "value") ?? 1 : null;
+            // Status Icon Counters names each icon's sprite after its image
+            const sprite = token?.effects.children.find((c) => c.isSprite && c.name === img);
+            if (!sprite) return null;
+            // and writes the count at the icon's bottom right corner
+            const corner = { x: sprite.x + sprite.width, y: sprite.y + sprite.height };
+            const near = (t) => Math.hypot(t.x - corner.x, t.y - corner.y) < sprite.width / 2;
+            const text = token.effectCounters?.children.find((t) => t.text !== undefined && near(t));
+            return text ? Number(text.text) : 1;
         },
         { tokenId, id: MODULE_ID, setting: ICONS[icon] }
     );

@@ -4,7 +4,7 @@ import { MODULE_ID } from "../support/module";
 
 /**
  * The module's settings menus: one for each of attack animations, the opening crawl, title cards
- * and the talent checker, each opened from its button under Configure Settings.
+ * and the talent checker, each opened from its button under Game Settings.
  */
 
 const ATTACK = "Attack Animation settings";
@@ -20,10 +20,10 @@ const MENUS = [
     { title: TALENT, prefixes: ["talent-checker-", "minionsize-sync-", "stimpack-sync-"], elsewhere: [] },
 ];
 
-/** Open Configure Settings at the module's page, then one of its menus. Returns the menu's window. */
+/** Open the game settings at the module's page, then one of its menus. Returns the menu's window. */
 async function openMenu(page, title) {
     await showSidebarTab(page, "settings");
-    await page.getByRole("button", { name: "Configure Settings" }).click();
+    await page.getByRole("button", { name: "Game Settings" }).click();
     const config = page.locator("#settings-config");
     await config.locator(`nav [data-tab="${MODULE_ID}"]`).click();
     const row = config.locator(".form-group").filter({ hasText: title });
@@ -72,7 +72,7 @@ test.beforeEach(async ({ page }) => {
 
 /**
  * Close any menu left open, as a user would, and any file browser opened from one. Left to teardown, which closes it and Configure
- * Settings together, Foundry refreshes Configure Settings as it is taken down, and throws.
+ * Settings together, Foundry refreshes Game Settings as it is taken down, and throws.
  */
 test.afterEach(async ({ page }) => {
     // a file browser opened from a menu sits on top of it
@@ -169,7 +169,7 @@ for (const file of FILES) {
 
 test("two menus open side by side, each in a window of its own", async ({ page }) => {
     const crawl = await openMenu(page, CRAWL);
-    // the first menu leaves Configure Settings within reach, to open the second from
+    // the first menu leaves Game Settings within reach, to open the second from
     const cards = await openMenu(page, TITLE_CARDS);
 
     await expect(crawl).toBeVisible();
