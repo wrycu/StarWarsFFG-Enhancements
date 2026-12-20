@@ -1,4 +1,4 @@
-`3.0.1` - 2026-12-17
+`3.0.1` - 2026-12-19
 
 -   ENHANCEMENT: The module now has integration tests to reduce the changes of regressions and make future Foundry version bumps easier
 -   REMOVED: Automatic renaming of combatants to PC/NPC (this has been supported by the system for a while now)
