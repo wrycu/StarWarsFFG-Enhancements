@@ -46,6 +46,18 @@ function iconCount(page, tokenId, icon) {
     );
 }
 
+/** How many of one icon a token shows: an icon drawn twice is two effects where there should be one. */
+function iconsShown(page, tokenId, icon) {
+    return page.evaluate(
+        ({ tokenId, id, setting }) => {
+            const img = game.settings.get(id, setting);
+            const sprites = canvas.tokens.get(tokenId)?.effects.children ?? [];
+            return sprites.filter((c) => c.isSprite && c.name === img).length;
+        },
+        { tokenId, id: MODULE_ID, setting: ICONS[icon] }
+    );
+}
+
 /** A character who has the Adversary talent. */
 async function adversary(world, ranks) {
     const actor = await world.actor({ actor: "character", label: "adversary" });
@@ -179,6 +191,22 @@ test.describe("stimpacks", () => {
         await api.update(page, character, { "prototypeToken.actorLink": true });
         const token = await dropActor(page, character);
         await useAndUndo(page, await openActorSheet(page, character), token);
+    });
+
+    test("two tokens of one character show one count between them", async ({ page, world }) => {
+        const character = await world.actor({ actor: "character", label: "patient" });
+        await api.update(page, character, { "prototypeToken.actorLink": true });
+        const tokens = [await dropActor(page, character), await dropActor(page, character)];
+        const sheet = await openActorSheet(page, character);
+        await showSheetTab(sheet, "items");
+
+        const use = sheet.locator(".fa-plus-circle.medical");
+        await use.click();
+        await use.click();
+        for (const token of tokens) {
+            await expect.poll(() => iconCount(page, token, "stimpacks")).toBe(2);
+            expect(await iconsShown(page, token, "stimpacks")).toBe(1);
+        }
     });
 
     test("with the feature off, nothing is marked", async ({ page, world }) => {
