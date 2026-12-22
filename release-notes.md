@@ -1,4 +1,5 @@
 `3.1.0` - 2026-12-21
+
 -   ENHANCEMENT: Foundry v14 support
 -   Status Checker
     -   FIX: Correction for stimpack count not showing up
