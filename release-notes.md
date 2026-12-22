@@ -1,3 +1,9 @@
+`3.1.0` - 2026-12-21
+
+-   ENHANCEMENT: Foundry v14 support
+-   Status Checker
+    -   FIX: Correction for stimpack count not showing up
+
 `3.0.1` - 2026-12-19
 
 -   ENHANCEMENT: The module now has integration tests to reduce the changes of regressions and make future Foundry version bumps easier
