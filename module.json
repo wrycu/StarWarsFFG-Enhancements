@@ -33,8 +33,8 @@
     ],
     "version": "3.0.1",
     "compatibility": {
-        "minimum": 13,
-        "verified": "13"
+        "minimum": 14,
+        "verified": "14"
     },
     "relationships": {
         "systems": [
@@ -42,8 +42,8 @@
                 "id": "starwarsffg",
                 "manifest": "https://raw.githubusercontent.com/StarWarsFoundryVTT/StarWarsFFG/master/system.json",
                 "compatibility": {
-                    "minimum": "2.0.0",
-                    "verified": "2.0.4"
+                    "minimum": "2.1.0",
+                    "verified": "2.1.0"
                 }
             }
         ],
@@ -52,24 +52,24 @@
                 "id": "fxmaster",
                 "type": "module",
                 "compatibility": {
-                    "minimum": "7.4.2",
-                    "verified": "7.4.2"
+                    "minimum": "8.5.1",
+                    "verified": "8.5.1"
                 }
             },
             {
                 "id": "lib-wrapper",
                 "type": "module",
                 "compatibility": {
-                    "minimum": "1.13.4.0",
-                    "verified": "1.13.4.0"
+                    "minimum": "1.13.5.1",
+                    "verified": "1.13.5.1"
                 }
             },
             {
                 "id": "statuscounter",
                 "type": "module",
                 "compatibility": {
-                    "minimum": "3.0.4",
-                    "verified": "3.0.4"
+                    "minimum": "3.1.3",
+                    "verified": "3.1.3"
                 }
             }
         ],
@@ -78,16 +78,16 @@
                 "id": "JB2A_DnD5e",
                 "type": "module",
                 "compatibility": {
-                    "minimum": "0.8.1",
-                    "verified": "0.8.8"
+                    "minimum": "0.9.5",
+                    "verified": "0.9.5"
                 }
             },
             {
                 "id": "tokenmagic",
                 "type": "module",
                 "compatibility": {
-                    "minimum": "0.7.6.3",
-                    "verified": "0.7.6.3"
+                    "minimum": "0.8.4",
+                    "verified": "0.8.4"
                 }
             }
         ]

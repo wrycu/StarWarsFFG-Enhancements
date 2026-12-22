@@ -1,4 +1,5 @@
 import { test, expect } from "../support/fixtures";
+import { confirmDialog } from "../system/support/api";
 import { idOf, readModuleFlag, setModuleFlag } from "../support/flags";
 import {
     closeSheet,
@@ -222,8 +223,9 @@ test.describe("with special ammo switched on", () => {
         await load(page, ctx, gear[0], { max: 10 });
 
         const sheet = await openActorSheet(page, ctx.actor);
-        // The system deletes owned items without asking
         await itemRow(sheet, gear[0].item).locator(".item-delete").click();
+        // The system asks before deleting an owned item
+        expect(await confirmDialog(page)).toBe(true);
         await expect(itemRow(sheet, gear[0].item)).toHaveCount(0);
 
         const weaponSheet = await editItem(page, sheet, ctx.item);

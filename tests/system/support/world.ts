@@ -46,7 +46,7 @@ export interface BuildSpec {
  * A Modification: the same itemmodifier document as a quality on an item, seen from an attachment.
  */
 export interface ModificationSpec extends Omit<ModifierSpec, 'active'> {
-  /** The editor's "Installed?" box. Stored as `system.active`. Defaults to the fixture's false. */
+  /** `system.active`, as a Modification from before slots stores it. Defaults to the fixture's false. */
   installed?: boolean;
 }
 
@@ -680,6 +680,22 @@ export class World {
   }
 
   /**
+   * An attachment that is its own world item (not on an actor)
+   */
+  async attachment(spec: AttachmentSpec = {}): Promise<Uuid> {
+    return this.createAttachment(spec);
+  }
+
+  /**
+   * Create a named modifier as its own world item, for dropping by hand.
+   */
+  async modifier(spec: ModifierSpec): Promise<Uuid> {
+    return this.createNested('itemmodifier', spec.name,
+      [{ modtype: spec.modtype ?? 'Stat', mod: spec.key, value: spec.value }],
+      World.modifierSystem(spec));
+  }
+
+  /**
    * Create a named modifier and drop it onto the item itself - a quality on the carrier, D2.
    */
   async addModifier(ctx: Ctx, spec: ModifierSpec): Promise<void> {
@@ -786,6 +802,28 @@ export class World {
     if (!ctx?.item) throw new Error('setModificationInstalled() needs a build that reached an item.');
     await api.setModificationInstalled(
       this.page, ctx.item, attachmentIndex, modificationIndex, installed);
+  }
+
+  /**
+   * Set how many attempts one of an attachment's Modifications allows, and each one's state.
+   */
+  async setModificationSlots(
+    ctx: Ctx, modificationIndex: number, states: string[],
+    attachmentIndex = ctx.attachmentIndex ?? 0,
+  ): Promise<void> {
+    if (!ctx?.item) throw new Error('setModificationSlots() needs a build that reached an item.');
+    await api.setModificationSlots(this.page, ctx.item, attachmentIndex, modificationIndex, states);
+  }
+
+  /**
+   * Set one of an attachment's Modifications to a number of ranks, through the editor.
+   */
+  async setModificationRank(
+    ctx: Ctx, modificationIndex: number, rank: number,
+    attachmentIndex = ctx.attachmentIndex ?? 0,
+  ): Promise<void> {
+    if (!ctx?.item) throw new Error('setModificationRank() needs a build that reached an item.');
+    await api.setModificationRank(this.page, ctx.item, attachmentIndex, modificationIndex, rank);
   }
 
   /** Take a quality off the item. Only qualities added to the item itself can be removed. */

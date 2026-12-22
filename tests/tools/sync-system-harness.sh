@@ -18,6 +18,9 @@ EXCLUDE=(
     tests/support/pages/character-creator.ts
     # reads the system's slot-based tracker UI; encounters themselves come from world.ts and api.ts
     tests/support/pages/combat-tracker.ts
+    # documents saved by Foundry v13, for the system's migration tests; the module supports v14 only.
+    # world.ts imports legacy.ts, so its legacy() builder is stripped out below.
+    tests/support/legacy.ts
 )
 ref="${1:?usage: $0 <tag-or-commit>}"
 
@@ -38,6 +41,13 @@ git -C "$work" archive FETCH_HEAD tests/support tests/fixtures | tar -x -C "$des
 for path in "${EXCLUDE[@]}"; do
     rm -f "$dest/${path#tests/}"
 done
+rm -rf "$dest/fixtures/legacy-v13"
+# Drop world.ts's import of legacy.ts and its legacy() builder, which read the fixtures removed above
+perl -0pi -e "s/^import \{ readLegacy[^\n]*\n//m; s/^  \/\*\*\n   \* Recreate a document saved by an older Foundry.*?\n  \}\n\n//ms" "$dest/support/world.ts"
+if grep -q "legacy" "$dest/support/world.ts"; then
+    echo "world.ts still refers to legacy.ts: update the strip in $0" >&2
+    exit 1
+fi
 
 cat > "$dest/VERSION" <<EOF
 ref=$ref

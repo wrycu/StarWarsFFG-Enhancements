@@ -183,27 +183,64 @@ function get_ranks(actor) {
     return ranks;
 }
 
+/** The last update queued for each actor's icon, so updates to one icon run one after another. */
+const status_updates = new Map();
+
 /**
  * Show a count on one of a token's status icons, or take the icon away when the count is 0.
  *
  * The icon is an effect on the token's actor, found by its image. Status Icon Counters draws the
- * count on it, and takes a new effect's starting count from its `statuscounter.value` flag.
+ * count on it. The count is set through its API: it sets up its data on an effect it sees made, and
+ * leaves alone one that already carries its flags - which then never shows a number.
+ *
+ * Foundry only draws an effect on the token when its showIcon says to: by default that needs a
+ * duration, which these effects do not have.
+ *
+ * Tokens linked to one actor share its effects, and each of them asks for the icon. Run at once,
+ * every call would find no effect and make one, so the calls for one actor's icon are queued.
  */
-export async function update_status(token, count, icon_path, name) {
+export function update_status(token, count, icon_path, name) {
     let actor = token?.actor;
     if (!actor) {
-        return;
+        return Promise.resolve();
     }
-    let effect = actor.effects.find((e) => e.img === icon_path);
+    const key = actor.uuid + "|" + icon_path;
+    const previous = status_updates.get(key) ?? Promise.resolve();
+    const next = previous.then(() => apply_status(actor, count, icon_path, name));
+    const settled = next.catch((error) => log(module_name, "Failed to update status " + icon_path + ": " + error));
+    status_updates.set(key, settled);
+    settled.then(() => {
+        if (status_updates.get(key) === settled) {
+            status_updates.delete(key);
+        }
+    });
+    return next;
+}
+
+async function apply_status(actor, count, icon_path, name) {
+    const ALWAYS = CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS;
+    let [effect, ...extra] = actor.effects.filter((e) => e.img === icon_path);
+    // copies left by earlier versions, which raced to make the icon for every linked token
+    if (extra.length) {
+        log(module_name, "Removing " + extra.length + " duplicate status " + icon_path + " from " + actor.name);
+        const ids = extra.map((e) => e.id);
+        await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
+    }
     if (!count) {
         log(module_name, "Removing status " + icon_path + " from " + actor.name);
         await effect?.delete();
     } else if (!effect) {
         log(module_name, "Adding status " + icon_path + " to " + actor.name + " with count " + count);
-        let data = { name: name, img: icon_path, flags: { statuscounter: { value: count } } };
-        await actor.createEmbeddedDocuments("ActiveEffect", [data]);
+        let data = { name: name, img: icon_path, showIcon: ALWAYS };
+        let [created] = await actor.createEmbeddedDocuments("ActiveEffect", [data]);
+        // without Status Icon Counters there is no count to show - the icon alone will do
+        await created?.statusCounter?.setValue(count);
     } else {
         log(module_name, "Setting status " + icon_path + " on " + actor.name + " to " + count);
+        // an effect made by an earlier version is left at the default, which draws nothing
+        if (effect.showIcon !== ALWAYS) {
+            await effect.update({ showIcon: ALWAYS });
+        }
         // without Status Icon Counters there is no count to show - the icon alone will do
         await effect.statusCounter?.setValue(count);
     }

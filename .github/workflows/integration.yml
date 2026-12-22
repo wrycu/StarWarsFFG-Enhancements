@@ -21,16 +21,16 @@ concurrency:
 env:
     # A private copy of the StarWarsFoundryVTT organization's image, one tag per Foundry version: an
     # organization's package can only grant access to the organization's own repositories
-    FOUNDRY_IMAGE: ghcr.io/wrycu/foundry-ci:13.351@sha256:8fe6be699fd744bb9aa65121d110ace345f18578c593c86ed64fda49bad4dae9
+    FOUNDRY_IMAGE: ghcr.io/wrycu/foundry-ci:14.370@sha256:7bbaf1dae743283a3c52dc1941aff482bb25578d6fd3713975777e8e870cb1b8
     # Pinned so a dependency's release cannot turn a green PR red. Bump deliberately.
-    SYSTEM_ZIP: https://github.com/StarWarsFoundryVTT/StarWarsFFG/releases/download/v2.0.4/system.zip
-    FXMASTER_ZIP: https://github.com/gambit07/fxmaster/releases/download/v7.4.2/module.zip
-    LIBWRAPPER_ZIP: https://github.com/ruipin/fvtt-lib-wrapper/releases/download/v1.13.4.0/lib-wrapper-v1.13.4.0.zip
-    STATUSCOUNTER_ZIP: https://gitlab.com/api/v4/projects/21318592/packages/generic/statuscounters/3.0.4/statuscounter-v3.0.4.zip
+    SYSTEM_ZIP: https://github.com/StarWarsFoundryVTT/StarWarsFFG/releases/download/v2.1.0/system.zip
+    FXMASTER_ZIP: https://github.com/gambit07/fxmaster/releases/download/v8.5.1/module.zip
+    LIBWRAPPER_ZIP: https://github.com/ruipin/fvtt-lib-wrapper/releases/download/v1.13.5.1/lib-wrapper-v1.13.5.1.zip
+    STATUSCOUNTER_ZIP: https://gitlab.com/api/v4/projects/21318592/packages/generic/statuscounters/3.1.3/statuscounter-v3.1.3.zip
     # Not required by the module: the attack animation tests turn it on for themselves. 1.6 GB.
-    JB2A_ZIP: https://github.com/Jules-Bens-Aa/JB2A_DnD5e/releases/download/0.8.8/module-0.8.8.zip
+    JB2A_ZIP: https://github.com/Jules-Bens-Aa/JB2A_DnD5e/releases/download/0.9.5/module-0.9.5.zip
     # Not required by the module either: the hologram tests turn it on for themselves.
-    TOKENMAGIC_ZIP: https://github.com/Feu-Secret/Tokenmagic/releases/download/0.7.6.3/tokenmagic.zip
+    TOKENMAGIC_ZIP: https://github.com/Feu-Secret/Tokenmagic/releases/download/0.8.4/tokenmagic.zip
 
 jobs:
     integration:

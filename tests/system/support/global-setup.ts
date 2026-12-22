@@ -38,9 +38,9 @@ async function globalSetup(config: FullConfig) {
 
   // An already-authenticated session is sent straight to /game and never sees the join form
   if (new URL(page.url()).pathname.startsWith('/join')) {
-    // v13 renders the join screen as an ApplicationV2 into #join-game-form. The user <select>
-    // holds user IDs as option values, so the user has to be picked by its visible label.
-    await page.locator('#join-game-form select[name="userid"]').selectOption({ label: 'Gamemaster' });
+    // The user <select> holds user IDs as option values, so the user has to be picked by its visible label.
+    // By id: 14.370 renamed it from `userid` to `userId`.
+    await page.locator('#join-game-form #join-username').selectOption({ label: 'Gamemaster' });
     await page.locator('#join-game-form button[name="join"]').click();
   } else {
     console.log('[setup] already joined, skipping the join form');
@@ -48,10 +48,15 @@ async function globalSetup(config: FullConfig) {
 
   // The world can take far longer than the default expect timeout to come up after joining,
   // so this waits on the same budget as the destiny tracker below rather than 5 seconds.
-  await expect(page.getByRole('textbox', { name: 'Chat' })).toBeVisible({ timeout: 30_000 });
+  // #chat-message is a <textarea> in v13 and a <prose-mirror> in v14, so it is found by id, not role.
+  await expect(page.locator('#chat-message')).toBeVisible({ timeout: 30_000 });
   // the destiny tracker only exists once the system itself has booted, so it doubles as a "world
   // is ready" signal. Assert on the element rather than its text, which changes with the pool.
   await expect(page.locator('#destinyDark')).toBeVisible({ timeout: 30_000 });
+
+  // The import tour starts on a GM's first load, and the saved browser would start it over every test
+  await page.waitForFunction(() => (globalThis as any).game.tours.get('starwarsffg.import-data'));
+  await page.evaluate(() => (globalThis as any).game.tours.get('starwarsffg.import-data').complete());
 
   // storageState now lives in a gitignored directory that may not exist on a fresh clone
   fs.mkdirSync(path.dirname(storageState as string), { recursive: true });

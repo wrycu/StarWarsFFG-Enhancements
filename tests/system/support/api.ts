@@ -212,6 +212,23 @@ export async function createInPack(page: Page, packId: string, spec: DocSpec): P
   }, { packId, s: spec });
 }
 
+/**
+ * Create a document from a full stored source
+ * Creation runs the same migration as loading it from a world would
+ */
+export async function createFromSource(
+  page: Page, documentName: 'Actor' | 'Item', source: Record<string, unknown>,
+  { name, pack }: { name: string; pack?: string },
+): Promise<Uuid> {
+  return page.evaluate(async ({ documentName, source, name, pack }) => {
+    const { _id, ...data } = source as any;
+    const cls = CONFIG[documentName].documentClass;
+    const doc = await cls.create({ ...data, name }, { pack, renderSheet: false });
+    if (!doc) throw new Error(`${documentName}.create returned nothing for "${name}"`);
+    return doc.uuid;
+  }, { documentName, source, name, pack });
+}
+
 /* -------------------------------------------- */
 /*  Reading and mutation                        */
 /* -------------------------------------------- */
@@ -503,7 +520,7 @@ export async function removeEmbedded(
     const control = row.querySelector('.item-delete');
     if (!control) return `the ${kind} row at index ${index} has no delete control`;
 
-    control.click();
+    control.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
 
     const deadline = Date.now() + 5000;
     for (;;) {
@@ -1156,12 +1173,181 @@ export async function addModification(
 }
 
 /**
- * Tick or untick a Modification's "Installed?" box in the attachment editor.
+ * Install a one-attempt Modification, or uninstall it, through the attachment editor.
  */
 export async function setModificationInstalled(
   page: Page, itemUuid: Uuid, attachmentIndex: number, modifierIndex: number, installed: boolean,
 ): Promise<void> {
-  const problem = await page.evaluate(async ({ itemUuid, attachmentIndex, modifierIndex, installed }) => {
+  const state = installed ? 'modified' : 'unmodified';
+  await setModificationSlots(page, itemUuid, attachmentIndex, modifierIndex, [state]);
+}
+
+/**
+ * Set a Modification's attempts and each one's state through the attachment editor: the attempt
+ * count first, then each slot's dropdown once the editor has re-rendered with that many.
+ */
+export async function setModificationSlots(
+  page: Page, itemUuid: Uuid, attachmentIndex: number, modifierIndex: number, states: string[],
+): Promise<void> {
+  const problem = await page.evaluate(async ({ itemUuid, attachmentIndex, modifierIndex, states }) => {
+    const item = await fromUuid(itemUuid);
+    if (!item) return `No item at ${itemUuid}`;
+    const attachment = item.system?.itemattachment?.[attachmentIndex];
+    if (!attachment) return `no attachment at index ${attachmentIndex}`;
+    if (!attachment.system?.itemmodifier?.[modifierIndex]) {
+      return `no modifier at index ${modifierIndex} inside that attachment`;
+    }
+
+    const load = (p: string) => import(/* @vite-ignore */ `/systems/starwarsffg/modules/${p}`);
+    const { itemEditor } = await load('items/item-editor.js');
+
+    // The same data the sheet's edit control passes (items/item-sheet-ffg.js:672).
+    const typeChoices: Record<string, string> = {};
+    for (const key of Object.keys(CONFIG.FFG.itemmodifier_types)) {
+      const entry = CONFIG.FFG.itemmodifier_types[key];
+      typeChoices[entry.value] = game.i18n.localize(entry.label);
+    }
+
+    const editor = new itemEditor({ sourceObject: item, clickedObject: attachment, typeChoices });
+    await editor.render(true);
+
+    const prefix = `system.itemmodifier[${modifierIndex}].system`;
+    // the re-render swaps in a new form; reading the old one would set slots that are thrown away
+    const slotsShown = () => {
+      const el = editor.element?.[0] ?? editor.element;
+      const form = el?.querySelector('form');
+      if (!form || form.dataset.stale) return null;
+      return form.querySelectorAll(`select[name^="${prefix}.slots."]`);
+    };
+
+    let root: any = null;
+    for (let i = 0; i < 200 && !root; i++) {
+      const el = editor.element?.[0] ?? editor.element;
+      if (el?.id && document.getElementById(el.id)) root = el;
+      else await new Promise((r) => setTimeout(r, 25));
+    }
+    if (!root) return 'the attachment editor never appeared';
+
+    const attempts = root.querySelector(`input[name="${prefix}.attempts"]`);
+    if (!attempts) return `the editor rendered no attempts input for modifier ${modifierIndex}`;
+    attempts.value = String(states.length);
+    root.querySelector('form').dataset.stale = '1';
+    await editor.submit();
+
+    let selects: any = null;
+    for (let i = 0; i < 200; i++) {
+      selects = slotsShown();
+      if (selects?.length === states.length) break;
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    if (selects?.length !== states.length) {
+      return `the editor showed ${selects?.length} slots, not ${states.length}`;
+    }
+    states.forEach((state: string, i: number) => { selects[i].value = state; });
+
+    await editor.submit();
+    await editor.close();
+    return null;
+  }, { itemUuid, attachmentIndex, modifierIndex, states });
+
+  if (problem) throw new Error(`Setting the slots of a Modification of ${itemUuid}: ${problem}`);
+}
+
+/**
+ * Open the Modifications editor of an attachment which is its own item, through its sheet's button.
+ */
+export async function openModificationsEditor(page: Page, attachmentUuid: Uuid): Promise<void> {
+  const problem = await page.evaluate(async (uuid) => {
+    const attachment = await fromUuid(uuid);
+    if (!attachment) return `No item at ${uuid}`;
+    await attachment.sheet.render(true);
+    const isEditor = (app: any) => app.constructor.name === 'attachmentModificationsEditor' &&
+      app.data?.sourceObject?.uuid === uuid;
+    for (let i = 0; i < 200; i++) {
+      const el = attachment.sheet.element?.[0] ?? attachment.sheet.element;
+      const button = el?.querySelector?.('.edit-modifications');
+      if (button) {
+        button.click();
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    for (let i = 0; i < 200; i++) {
+      const editor: any = Object.values(ui.windows).find(isEditor);
+      const el = editor?.element?.[0] ?? editor?.element;
+      if (el?.id && document.getElementById(el.id)) return null;
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    return 'the Modifications editor never appeared';
+  }, attachmentUuid);
+  if (problem) throw new Error(`Opening the Modifications editor of ${attachmentUuid}: ${problem}`);
+}
+
+/**
+ * Set a Modification's attempts and slot states in the open Modifications editor of an attachment item.
+ */
+export async function setStandaloneModificationSlots(
+  page: Page, attachmentUuid: Uuid, modifierIndex: number, states: string[],
+): Promise<void> {
+  const problem = await page.evaluate(async ({ uuid, modifierIndex, states }) => {
+    const editor: any = Object.values(ui.windows).find((app: any) =>
+      app.constructor.name === 'attachmentModificationsEditor' && app.data?.sourceObject?.uuid === uuid);
+    if (!editor) return 'no Modifications editor is open';
+    const root = () => {
+      const el = editor.element?.[0] ?? editor.element;
+      const form = el?.querySelector('form');
+      return form && !form.dataset.stale ? form : null;
+    };
+    const prefix = `system.itemmodifier[${modifierIndex}].system`;
+
+    const attempts = root()?.querySelector(`input[name="${prefix}.attempts"]`);
+    if (!attempts) return `the editor rendered no attempts input for modifier ${modifierIndex}`;
+    attempts.value = String(states.length);
+    root().dataset.stale = '1';
+    await editor.submit();
+
+    // the update re-renders the editor; the old form's selects would be thrown away
+    let selects: any = null;
+    for (let i = 0; i < 200; i++) {
+      selects = root()?.querySelectorAll(`select[name^="${prefix}.slots."]`);
+      if (selects?.length === states.length) break;
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    if (selects?.length !== states.length) {
+      return `the editor showed ${selects?.length} slots, not ${states.length}`;
+    }
+    states.forEach((state: string, i: number) => { selects[i].value = state; });
+    await editor.submit();
+    return null;
+  }, { uuid: attachmentUuid, modifierIndex, states });
+  if (problem) throw new Error(`Setting the slots of a Modification of ${attachmentUuid}: ${problem}`);
+}
+
+/**
+ * Close every Modifications editor open on an attachment item.
+ */
+export async function closeModificationsEditor(page: Page, attachmentUuid: Uuid): Promise<void> {
+  await page.evaluate(async (uuid) => {
+    const editors = Object.values(ui.windows).filter((app: any) =>
+      app.constructor.name === 'attachmentModificationsEditor' && app.data?.sourceObject?.uuid === uuid);
+    for (const editor of editors as any[]) await editor.close();
+  }, attachmentUuid);
+}
+
+/**
+ * Set a Modification's Ranks through the attachment editor, as a user typing into it would.
+ */
+export async function setModificationRank(
+  page: Page, itemUuid: Uuid, attachmentIndex: number, modifierIndex: number, rank: number,
+): Promise<void> {
+  await setModificationField(page, itemUuid, attachmentIndex, modifierIndex, 'rank', rank);
+}
+
+async function setModificationField(
+  page: Page, itemUuid: Uuid, attachmentIndex: number, modifierIndex: number,
+  field: 'rank', value: number,
+): Promise<void> {
+  const problem = await page.evaluate(async ({ itemUuid, attachmentIndex, modifierIndex, field, value }) => {
     const item = await fromUuid(itemUuid);
     if (!item) return `No item at ${itemUuid}`;
     const attachment = item.system?.itemattachment?.[attachmentIndex];
@@ -1191,17 +1377,17 @@ export async function setModificationInstalled(
     }
     if (!root) return 'the attachment editor never appeared';
 
-    const box = root.querySelector(
-      `input[name="system.itemmodifier[${modifierIndex}].system.active"]`);
-    if (!box) return `the editor rendered no Installed checkbox for modifier ${modifierIndex}`;
-    box.checked = installed;
+    const input = root.querySelector(
+      `input[name="system.itemmodifier[${modifierIndex}].system.${field}"]`);
+    if (!input) return `the editor rendered no ${field} input for modifier ${modifierIndex}`;
+    input.value = String(value);
 
     await editor.submit();
     await editor.close();
     return null;
-  }, { itemUuid, attachmentIndex, modifierIndex, installed });
+  }, { itemUuid, attachmentIndex, modifierIndex, field, value });
 
-  if (problem) throw new Error(`Setting Installed? on ${itemUuid}: ${problem}`);
+  if (problem) throw new Error(`Setting ${field} on a Modification of ${itemUuid}: ${problem}`);
 }
 
 /** Suspend or restore every Active Effect on a document. */
@@ -1661,30 +1847,61 @@ export async function createScene(page: Page, name: string, timeout = 30_000): P
  */
 export async function addToken(
   page: Page, sceneUuid: Uuid, actorUuid: Uuid,
-  { disposition = 1, hidden = false }: { disposition?: number; hidden?: boolean } = {},
+  { disposition = 1, hidden = false, actorLink = true }:
+    { disposition?: number; hidden?: boolean; actorLink?: boolean } = {},
 ): Promise<string> {
-  const id = await page.evaluate(async ({ sceneUuid, actorUuid, disposition, hidden }) => {
+  // awaited later
+  const started = await page.evaluate(async ({ sceneUuid, actorUuid, disposition, hidden, actorLink }) => {
     const scene = await fromUuid(sceneUuid);
     const actor = await fromUuid(actorUuid);
-    if (!scene || !actor) return null;
-    // Laid out in a grid rather than stacked. Tokens sharing a position are indistinguishable to
+    if (!scene || !actor) return { id: null, problem: 'no such scene or actor' };
+    // Laid out in a grid. Tokens sharing a position are indistinguishable to
     // anything that works through the canvas - a right-click for the HUD reaches whichever happens
     // to be on top, not the one the test meant.
     const placed = scene.tokens.size;
-    const [token] = await scene.createEmbeddedDocuments('Token', [{
+    // Chosen up front so the token can be looked for by id
+    const id = foundry.utils.randomID();
+    const w = window as any;
+    w.__qaTokenErrors ??= {};
+    scene.createEmbeddedDocuments('Token', [{
+      _id: id,
       name: actor.name,
       actorId: actor.id,
-      actorLink: true,
+      actorLink,
       disposition,
       hidden,
       x: 100 + (placed % 4) * 200,
       y: 100 + Math.floor(placed / 4) * 200,
-    }]);
-    return token?.id ?? null;
-  }, { sceneUuid, actorUuid, disposition, hidden });
+    }], { keepId: true }).catch((err: any) => {
+      w.__qaTokenErrors[id] = String(err?.message ?? err);
+    });
+    return { id, problem: null };
+  }, { sceneUuid, actorUuid, disposition, hidden, actorLink });
 
-  if (!id) throw new Error(`Could not put a token for ${actorUuid} on ${sceneUuid}`);
-  return id;
+  const { id, problem } = started;
+  if (!id) throw new Error(`Could not put a token for ${actorUuid} on ${sceneUuid}: ${problem}`);
+
+  const deadline = Date.now() + (process.env.CI ? 30_000 : 10_000);
+  for (;;) {
+    const state = await page.evaluate(async ({ sceneUuid, id }) => {
+      const scene = await fromUuid(sceneUuid);
+      return {
+        placed: Boolean(scene?.tokens.has(id)),
+        error: (window as any).__qaTokenErrors?.[id] ?? null,
+        connected: Boolean(game.socket?.connected),
+      };
+    }, { sceneUuid, id });
+    if (state.placed) return id;
+    if (state.error) {
+      throw new Error(`Could not put a token for ${actorUuid} on ${sceneUuid}: ${state.error}`);
+    }
+    if (Date.now() > deadline) {
+      throw new Error(
+        `Token ${id} for ${actorUuid} never reached ${sceneUuid} (socket connected: ${state.connected})`,
+      );
+    }
+    await page.waitForTimeout(50);
+  }
 }
 
 /**
@@ -1935,9 +2152,14 @@ export async function readLastChatFlavor(page: Page): Promise<string> {
  */
 export async function rollWeapon(
   page: Page, actorUuid: Uuid, itemUuid: Uuid,
-  { faces = {} as Record<string, number>, add = {} as Record<string, number> } = {},
+  {
+    faces = {} as Record<string, number>,
+    add = {} as Record<string, number>,
+    sound = undefined as string | undefined,
+    from = 'macro' as 'macro' | 'sheet',
+  } = {},
 ): Promise<void> {
-  const problem = await page.evaluate(async ({ actorUuid, itemUuid, faces, add, sides }) => {
+  const problem = await page.evaluate(async ({ actorUuid, itemUuid, faces, add, sound, from, sides }) => {
     const actor = await fromUuid(actorUuid);
     const item = await fromUuid(itemUuid);
     if (!actor || !item) return 'the actor or the weapon is gone';
@@ -1955,9 +2177,29 @@ export async function rollWeapon(
       Die.prototype.mapRandomFace = () => face;
     }
 
+    // A roll dialog outlives its roll for a moment, and the search below must not find an old one.
+    const openBuilders = () => (Object.values(ui.windows ?? {}) as any[])
+      .filter((app) => app?.constructor?.name === 'RollBuilderFFG');
+    for (const app of openBuilders()) app.close();
+    for (let i = 0; i < 200 && openBuilders().length; i++) await new Promise((r) => setTimeout(r, 25));
+    if (openBuilders().length) return 'an earlier roll dialog never closed';
+
     try {
-      // not awaited: it resolves once the dialog is up, and the roll happens when it is answered
-      game.ffg.DiceHelpers.rollItem(item.id, actor.id);
+      if (from === 'sheet') {
+        // The weapon's icon on the sheet, which rolls through DiceHelpers.rollSkill.
+        await actor.sheet.render(true);
+        let button: HTMLElement | null = null;
+        for (let i = 0; i < 200 && !button; i++) {
+          const root = actor.sheet.element?.[0] ?? actor.sheet.element;
+          button = root?.querySelector?.(`li.item[data-item-id="${item.id}"] .item-rollable`) ?? null;
+          if (!button) await new Promise((r) => setTimeout(r, 25));
+        }
+        if (!button) return 'the sheet rendered no roll button for the weapon';
+        button.click();
+      } else {
+        // As a hotbar macro does. Not awaited: it resolves once the dialog is up.
+        game.ffg.DiceHelpers.rollItem(item.id, actor.id);
+      }
 
       const dialog = await (async () => {
         for (let i = 0; i < 200; i++) {
@@ -1986,6 +2228,13 @@ export async function rollWeapon(
         for (let i = 0; i < (times as number); i++) block.click();
       }
 
+      if (sound) {
+        const select = dialog.querySelector('.sound-selection') as HTMLSelectElement | null;
+        if (!select) return 'the dialog offers no sound to pick';
+        select.value = sound;
+        if (select.value !== sound) return `the dialog offers no sound at ${sound}`;
+      }
+
       dialog.querySelector('.btn').click();
 
       for (let i = 0; i < 200; i++) {
@@ -1996,9 +2245,45 @@ export async function rollWeapon(
     } finally {
       for (const [Die, original] of patched) Die.prototype.mapRandomFace = original;
     }
-  }, { actorUuid, itemUuid, faces, add, sides: DICE });
+  }, { actorUuid, itemUuid, faces, add, sound, from, sides: DICE });
 
   if (problem) throw new Error(`Rolling ${itemUuid}: ${problem}`);
+}
+
+/**
+ * A playlist holding one sound, which the roll dialog then offers to a GM.
+ */
+export async function createPlaylist(
+  page: Page, { name, sound }: { name: string; sound: { name: string; path: string } },
+): Promise<Uuid> {
+  return page.evaluate(async ({ name, sound }) => {
+    const playlist = await CONFIG.Playlist.documentClass.create({ name, sounds: [sound] });
+    if (!playlist) throw new Error(`Playlist.create returned nothing for "${name}"`);
+    return playlist.uuid;
+  }, { name, sound });
+}
+
+/**
+ * Run `action` with the sound player swapped for a recorder, and return what it was asked to play.
+ * Nothing is actually played or broadcast.
+ */
+export async function soundsPlayedDuring(page: Page, action: () => Promise<unknown>): Promise<string[]> {
+  await page.evaluate(() => {
+    const helper = foundry.audio.AudioHelper as any;
+    (window as any).qaSounds = { original: helper.play, played: [] as string[] };
+    helper.play = async (data: { src: string }) => {
+      (window as any).qaSounds.played.push(data.src);
+    };
+  });
+  try {
+    await action();
+    return await page.evaluate(() => (window as any).qaSounds.played);
+  } finally {
+    await page.evaluate(() => {
+      (foundry.audio.AudioHelper as any).play = (window as any).qaSounds.original;
+      delete (window as any).qaSounds;
+    });
+  }
 }
 
 /**
@@ -2356,6 +2641,32 @@ export async function readItemEffects(page: Page, uuid: Uuid): Promise<{
       })),
     }));
   }, uuid);
+}
+
+/**
+ * Put an Active Effect straight onto an actor, as a macro or another module would.
+ */
+export async function createActorEffect(
+  page: Page, actorUuid: Uuid, name: string, changes: { key: string; value: string }[],
+): Promise<void> {
+  await page.evaluate(async ({ actorUuid, name, changes }) => {
+    const actor = await fromUuid(actorUuid);
+    if (!actor) throw new Error(`No actor at ${actorUuid}`);
+    const added = changes.map((change) => ({ ...change, mode: CONST.ACTIVE_EFFECT_MODES.ADD }));
+    await actor.createEmbeddedDocuments('ActiveEffect', [{ name, changes: added }]);
+  }, { actorUuid, name, changes });
+}
+
+/**
+ * The modifier types the sheet's first modifier row offers to pick from.
+ */
+export async function readModifierTypeOptions(page: Page, uuid: Uuid): Promise<string[]> {
+  const windowId = await openSheet(page, uuid);
+  return page.evaluate((windowId) => {
+    const select = document.getElementById(windowId)?.querySelector('select[data-type="modtype"]');
+    if (!select) throw new Error('the sheet shows no modifier type dropdown');
+    return [...(select as HTMLSelectElement).options].map((option) => option.value);
+  }, windowId);
 }
 
 /**
